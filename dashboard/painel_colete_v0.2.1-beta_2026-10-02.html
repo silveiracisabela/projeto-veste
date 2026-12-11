@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Projeto VESTE — Dashboard esportivo</title>
+  <style>
+    :root { font: 16px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; color: #193044; background: #f2f6f7; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { background: #10384a; color: white; padding: 25px max(22px, calc((100vw - 1120px)/2)) 18px; }
+    header h1 { margin: 0; font-size: clamp(1.4rem, 3vw, 2rem); }
+    header p { margin: 5px 0 0; color: #c8dce4; }
+    main { max-width: 1160px; margin: auto; padding: 24px 20px 60px; }
+    .app-nav { display: flex; flex-wrap: wrap; gap: 7px; max-width: 1160px; margin: 18px auto 0; }
+    .app-nav button { border-color: #8fb8c5; background: transparent; color: #dcedf2; padding: 8px 12px; }
+    .app-nav button.active { background: white; color: #10384a; border-color: white; }
+    .view-title { margin: 0 0 18px; }
+    .view-title h2 { font-size: 1.45rem; margin-bottom: 4px; }
+    .view-title p { color: #526978; margin: 0; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 13px; }
+    .field { display: grid; gap: 5px; font-size: .9rem; color: #344f5b; }
+    .field.wide { grid-column: 1 / -1; }
+    .field input, .field select, .field textarea { width: 100%; font: inherit; padding: 9px 10px; border: 1px solid #a8bac2; border-radius: 7px; color: #193044; background: white; }
+    .field textarea { min-height: 78px; resize: vertical; }
+    .check-field { display: flex; align-items: center; gap: 8px; margin-top: 27px; }
+    .card-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 15px; }
+    .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 13px; margin-bottom: 18px; }
+    .summary-box { background: linear-gradient(145deg,#fff,#eff7f8); border: 1px solid #dbe5e8; border-radius: 12px; padding: 17px; }
+    .summary-box strong { display: block; font-size: 1.7rem; color: #10384a; }
+    .summary-box span { color: #526978; font-size: .88rem; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #e3f2f5; color: #135468; font-size: .78rem; font-weight: 700; }
+    .badge.inactive { background: #edf0f1; color: #65757c; }
+    .empty-state { color: #526978; background: #f6f9fa; border: 1px dashed #a8bac2; border-radius: 9px; padding: 15px; }
+    .privacy-note { border-left: 4px solid #6b5ba7; background: #f4f1fb; padding: 10px 14px; border-radius: 4px; color: #493d74; }
+    .association-box { margin-top: 15px; padding: 15px; border: 1px solid #a8c9d1; border-radius: 10px; background: #f1f8f9; }
+    .association-box h3 { margin: 0 0 5px; font-size: 1rem; color: #10384a; }
+    .association-box .form-grid { margin-top: 12px; }
+    button.danger { background: white; color: #a22e2e; border-color: #a22e2e; }
+    .card { background: white; border: 1px solid #dbe5e8; border-radius: 14px; box-shadow: 0 2px 8px #1930440a; padding: 20px; margin-bottom: 18px; }
+    h2 { font-size: 1.12rem; margin: 0 0 12px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    button, .file-label { font: inherit; border: 1px solid #18768a; background: #18768a; color: white; border-radius: 8px; padding: 9px 13px; cursor: pointer; }
+    button.secondary { color: #135468; background: white; }
+    button:hover, .file-label:hover { filter: brightness(.91); }
+    .zoom-control { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; }
+    .zoom-control label { display: grid; gap: 3px; font-size: .9rem; }
+    .zoom-control input { width: 120px; font: inherit; padding: 8px; border: 1px solid #a8bac2; border-radius: 7px; }
+    .annotation-control { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; }
+    .annotation-control label { display: grid; gap: 3px; font-size: .9rem; }
+    .annotation-control input[type=number] { width: 120px; }
+    .annotation-control input[type=text] { width: min(350px, 84vw); }
+    .annotation-control input, .annotation-control select { font: inherit; padding: 8px; border: 1px solid #a8bac2; border-radius: 7px; }
+    .annotation-actions { margin: 14px 0; }
+    .movement-key { display: flex; flex-wrap: wrap; gap: 5px 16px; align-items: center; margin: 4px 0 10px; }
+    .movement-chip { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-size: .88rem; color: #344f5b; }
+    .annotation-swatch { display: inline-block; width: 13px; height: 13px; border-radius: 3px; flex: none; }
+    .timeline-track { position: relative; height: 48px; background: #edf2f4; border: 2px solid #9caeb8; border-radius: 8px; overflow: hidden; margin: 8px 0 0; }
+    .timeline-segment { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; color: white; font-size: .88rem; font-weight: 750; border-left: 3px solid white; border-right: 2px solid white; overflow: hidden; white-space: nowrap; }
+    .timeline-placeholder { display: flex; justify-content: center; align-items: center; height: 100%; color: #526978; font-size: .85rem; }
+    .version { display: inline-block; margin-top: 8px; padding: 3px 9px; background: #e0f7e5; color: #10384a; border-radius: 6px; font-weight: 700; font-size: .8rem; }
+    button.remove { background: #fff; color: #a22e2e; border-color: #a22e2e; padding: 5px 9px; }
+    .erro { color: #a22e2e; }
+    input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .hint { color: #526978; margin: 10px 0 0; font-size: .91rem; }
+    .status { margin: 14px 0 0; border-left: 4px solid #d19b28; background: #fff8e5; padding: 10px 14px; border-radius: 4px; }
+    .status.real { border-color: #22816c; background: #ebf7f1; }
+    .status.error { border-color: #ca4545; background: #fff0ee; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 11px; }
+    .metric { background: #f2f7f8; border-radius: 9px; padding: 11px 14px; }
+    .metric strong { display: block; font-size: 1.28rem; font-variant-numeric: tabular-nums; }
+    .metric span { font-size: .83rem; color: #526978; }
+    .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 17px; margin-bottom: 8px; }
+    .legend label { cursor: pointer; white-space: nowrap; }
+    .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 4px; }
+    .plot-wrap { position: relative; width: 100%; min-height: 270px; }
+    canvas { width: 100%; height: 285px; display: block; touch-action: none; }
+    .tooltip { position: absolute; pointer-events: none; display: none; z-index: 2; background: #193044; color: white; font-size: .82rem; padding: 7px 10px; border-radius: 6px; max-width: 245px; }
+    table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e1e8ea; }
+    th { background: #f2f7f8; }
+    .scroll { overflow-x: auto; }
+    .small { color: #526978; font-size: .9rem; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Projeto VESTE</h1>
+  <p>Organização esportiva e análise experimental dos dados do vestível</p>
+  <span class="version">Dashboard v0.2.1-beta · vínculo CSV–atleta–sessão em teste</span>
+  <nav class="app-nav" aria-label="Seções do dashboard">
+    <button type="button" class="active" data-view="equipe">Visão do time</button>
+    <button type="button" data-view="atletas">Atletas</button>
+    <button type="button" data-view="sessoes">Sessões</button>
+    <button type="button" data-view="analise">Análise de CSV</button>
+  </nav>
+</header>
+<main>
+  <div id="viewEquipe" class="view">
+    <div class="view-title"><h2>Visão do time</h2><p>Cadastros e sessões salvos somente neste navegador.</p></div>
+    <div class="dashboard-grid">
+      <div class="summary-box"><strong id="resumoTimeNome">Sem time</strong><span>Time cadastrado</span></div>
+      <div class="summary-box"><strong id="resumoAtletas">0</strong><span>Atletas ativos</span></div>
+      <div class="summary-box"><strong id="resumoSessoes">0</strong><span>Sessões cadastradas</span></div>
+      <div class="summary-box"><strong id="resumoColetas">0</strong><span>Coletas vinculadas</span></div>
+      <div class="summary-box"><strong id="resumoUltima">—</strong><span>Última sessão</span></div>
+    </div>
+
+    <section class="card" aria-labelledby="cadastroTimeTitulo">
+      <h2 id="cadastroTimeTitulo">Identificação do time</h2>
+      <form id="formTime">
+        <div class="form-grid">
+          <label class="field">Nome do time<input id="timeNome" maxlength="80" required placeholder="Ex.: Equipe VESTE"></label>
+          <label class="field">Categoria<input id="timeCategoria" maxlength="50" placeholder="Ex.: universitário feminino"></label>
+          <label class="field">Temporada<input id="timeTemporada" maxlength="30" placeholder="Ex.: 2026"></label>
+          <label class="field">Responsável<input id="timeResponsavel" maxlength="80" placeholder="Ex.: comissão técnica"></label>
+        </div>
+        <div class="card-actions"><button type="submit">Salvar identificação</button><span id="estadoTime" class="small" role="status"></span></div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="dadosProjetoTitulo">
+      <h2 id="dadosProjetoTitulo">Arquivo do projeto</h2>
+      <p class="privacy-note">Os cadastros podem conter nomes e outros dados identificáveis. Não publique o JSON nem o utilize em pesquisa com outras pessoas sem definir consentimento, acesso e pseudonimização.</p>
+      <div class="toolbar">
+        <button id="exportarProjeto" type="button" class="secondary">Exportar cadastros (.json)</button>
+        <label class="file-label" for="importarProjeto">Importar cadastros (.json)</label>
+        <input id="importarProjeto" type="file" accept=".json,application/json">
+      </div>
+      <p id="estadoProjeto" class="small" role="status">As alterações são salvas automaticamente neste navegador.</p>
+    </section>
+  </div>
+
+  <div id="viewAtletas" class="view" hidden>
+    <div class="view-title"><h2>Atletas</h2><p>Cadastro mínimo para diferenciar as coletas e acompanhar cada atleta.</p></div>
+    <section class="card" aria-labelledby="novoAtletaTitulo">
+      <h2 id="novoAtletaTitulo">Adicionar atleta</h2>
+      <form id="formAtleta">
+        <div class="form-grid">
+          <label class="field">Nome operacional<input id="atletaNome" maxlength="80" required placeholder="Nome exibido no painel"></label>
+          <label class="field">Número<input id="atletaNumero" maxlength="6" inputmode="numeric" placeholder="Ex.: 10"></label>
+          <label class="field">Posição<select id="atletaPosicao"><option value="">Não informada</option><option>Goleiro(a)</option><option>Zagueiro(a)</option><option>Lateral</option><option>Volante</option><option>Meia</option><option>Atacante</option><option>Outra</option></select></label>
+          <label class="field">Perna dominante<select id="atletaPerna"><option value="">Não informada</option><option>Direita</option><option>Esquerda</option><option>Ambidestra</option></select></label>
+          <label class="check-field"><input id="atletaAtivo" type="checkbox" checked> Atleta ativo</label>
+        </div>
+        <div class="card-actions"><button type="submit">Adicionar atleta</button><span id="estadoAtleta" class="small" role="status"></span></div>
+      </form>
+    </section>
+    <section class="card" aria-labelledby="listaAtletasTitulo">
+      <h2 id="listaAtletasTitulo">Atletas cadastrados</h2>
+      <div id="vazioAtletas" class="empty-state">Nenhum atleta cadastrado.</div>
+      <div id="tabelaAtletasWrap" class="scroll" hidden><table><thead><tr><th>Código</th><th>Nome</th><th>Número</th><th>Posição</th><th>Perna</th><th>Coletas</th><th>Status</th><th>Ação</th></tr></thead><tbody id="listaAtletas"></tbody></table></div>
+    </section>
+  </div>
+
+  <div id="viewSessoes" class="view" hidden>
+    <div class="view-title"><h2>Sessões coletivas</h2><p>Uma sessão representa o treino, jogo ou teste compartilhado; cada CSV pode ser vinculado a uma coleta individual.</p></div>
+    <section class="card" aria-labelledby="novaSessaoTitulo">
+      <h2 id="novaSessaoTitulo">Cadastrar sessão</h2>
+      <form id="formSessao">
+        <div class="form-grid">
+          <label class="field">Data<input id="sessaoData" type="date" required></label>
+          <label class="field">Horário<input id="sessaoHora" type="time"></label>
+          <label class="field">Categoria<select id="sessaoTipo"><option>Treino</option><option>Jogo-treino</option><option>Partida</option><option>Teste controlado</option><option>Outra</option></select></label>
+          <label class="field">Superfície<select id="sessaoSuperficie"><option value="">Não informada</option><option>Grama natural</option><option>Grama sintética</option><option>Quadra</option><option>Pista</option><option>Ambiente interno</option><option>Outra</option></select></label>
+          <label class="field wide">Objetivo principal<input id="sessaoObjetivo" maxlength="120" required placeholder="Ex.: treino de marcação e transição defensiva"></label>
+          <label class="field wide">Observações<textarea id="sessaoObservacao" maxlength="500" placeholder="Contexto, protocolo ou ocorrências importantes"></textarea></label>
+        </div>
+        <div class="card-actions"><button type="submit">Cadastrar sessão</button><span id="estadoSessao" class="small" role="status"></span></div>
+      </form>
+    </section>
+    <section class="card" aria-labelledby="listaSessoesTitulo">
+      <h2 id="listaSessoesTitulo">Sessões cadastradas</h2>
+      <div id="vazioSessoes" class="empty-state">Nenhuma sessão cadastrada.</div>
+      <div id="tabelaSessoesWrap" class="scroll" hidden><table><thead><tr><th>Código</th><th>Data</th><th>Categoria</th><th>Objetivo</th><th>Superfície</th><th>Coletas</th><th>Ação</th></tr></thead><tbody id="listaSessoes"></tbody></table></div>
+    </section>
+  </div>
+
+  <div id="viewAnalise" class="view" hidden>
+    <div class="view-title"><h2>Análise de CSV</h2><p>Ferramentas experimentais preservadas da versão anterior.</p></div>
+  <section class="card" aria-labelledby="carga">
+    <h2 id="carga">Abrir uma sessão</h2>
+    <div class="toolbar">
+      <label class="file-label" for="arquivo">Escolher CSV no computador</label>
+      <input id="arquivo" type="file" accept=".csv,text/csv">
+      <button id="demo" class="secondary" type="button">Ver demonstração</button>
+    </div>
+    <p class="hint">O arquivo é lido apenas neste navegador. Escolha VESTE02.CSV para conferir o teste já realizado. O botão de demonstração gera dados fictícios; este painel ainda não recebe dados ao vivo.</p>
+    <p id="status" class="status" role="status">Nenhum arquivo carregado. Escolha um CSV ou clique em Ver demonstração.</p>
+    <p id="arquivoAtivo" class="small">Origem exibida: nenhuma.</p>
+    <div id="associacaoColeta" class="association-box" hidden>
+      <h3>Identificação da coleta individual</h3>
+      <p class="small">Vincule o arquivo carregado ao atleta e à sessão coletiva. O CSV original não será modificado.</p>
+      <div class="form-grid">
+        <label class="field">Atleta<select id="coletaAtleta"><option value="">Selecione o atleta</option></select></label>
+        <label class="field">Sessão coletiva<select id="coletaSessao"><option value="">Selecione a sessão</option></select></label>
+      </div>
+      <div class="card-actions"><button id="salvarVinculo" type="button">Vincular coleta</button><span id="estadoVinculo" class="small" role="status"></span></div>
+    </div>
+  </section>
+
+  <section id="resumoCard" class="card" aria-labelledby="resumo" hidden>
+    <h2 id="resumo">Resumo da sessão</h2>
+    <div id="metricas" class="metrics"></div>
+    <p id="qualidade" class="small"></p>
+    <p id="detalhesQualidade" class="small"></p>
+  </section>
+
+  <section id="inspecaoCard" class="card" aria-labelledby="inspecao" hidden>
+    <h2 id="inspecao">Ampliar um trecho</h2>
+    <p class="hint">Digite os segundos contados a partir da primeira leitura. O intervalo escolhido aparece nos dois gráficos e na lista de eventos; o resumo acima continua referente ao arquivo inteiro.</p>
+    <div class="zoom-control">
+      <label for="inicioSeg">De (s)<input id="inicioSeg" type="number" step="0.01" inputmode="decimal"></label>
+      <label for="fimSeg">Até (s)<input id="fimSeg" type="number" step="0.01" inputmode="decimal"></label>
+      <button id="ampliar" type="button">Ampliar trecho</button>
+      <button id="sessaoInteira" class="secondary" type="button">Mostrar sessão inteira</button>
+    </div>
+    <p id="erroZoom" class="erro" role="alert" hidden></p>
+    <p id="trechoInfo" class="small"></p>
+  </section>
+
+  <section id="anotacoesCard" class="card" aria-labelledby="anotacoes" hidden>
+    <h2 id="anotacoes">Marcação manual dos movimentos</h2>
+    <p class="hint">Marque o que aconteceu em cada intervalo, usando os segundos desde a primeira leitura. Cada movimento recebe uma cor e aparece com seu nome no topo dos gráficos; as divisórias indicam onde começa e termina. As linhas vermelhas são eventos do CSV. A marcação é uma referência manual, não um movimento identificado automaticamente.</p>
+    <div class="toolbar annotation-actions"><button id="usarZoom" type="button" class="secondary">Usar o trecho exibido</button></div>
+    <div class="annotation-control">
+      <label for="anotInicio">Início (s)<input id="anotInicio" type="number" step="0.01" inputmode="decimal"></label>
+      <label for="anotFim">Fim (s)<input id="anotFim" type="number" step="0.01" inputmode="decimal"></label>
+      <label for="anotClasse">Movimento<select id="anotClasse"><option>Repouso</option><option>Caminhada</option><option>Corrida</option><option>Giro</option><option>Parada</option><option>Outro</option></select></label>
+      <label for="anotNota">Observação (opcional)<input id="anotNota" type="text" maxlength="200" placeholder="Ex.: curva à esquerda"></label>
+      <button id="adicionarAnot" type="button">Marcar trecho</button>
+    </div>
+    <p id="erroAnot" class="erro" role="alert" hidden></p>
+    <p id="estadoAnot" class="small" role="status"></p>
+    <p class="small">Linha do tempo das marcações no trecho exibido:</p>
+    <div id="linhaDoTempo" class="timeline-track" aria-label="Linha do tempo colorida dos movimentos"></div>
+    <div class="scroll"><table><thead><tr><th>Início (s)</th><th>Fim (s)</th><th>Movimento</th><th>Observação</th><th>Ação</th></tr></thead><tbody id="listaAnot"></tbody></table></div>
+    <div class="toolbar annotation-actions">
+      <button id="exportarAnot" class="secondary" type="button">Salvar anotações (.json)</button>
+      <label class="file-label" for="importarAnot">Reabrir anotações (.json)</label>
+      <input id="importarAnot" type="file" accept=".json,application/json">
+    </div>
+    <p class="hint">Salve as anotações antes de fechar a página ou trocar de CSV. Para reabrir, carregue primeiro o mesmo CSV e depois o JSON correspondente; o painel confere se os arquivos combinam. O CSV original não é alterado.</p>
+  </section>
+
+  <section id="aceleracaoCard" class="card" aria-labelledby="aceleracao" hidden>
+    <h2 id="aceleracao">Aceleração ao longo do tempo</h2>
+    <div class="legend" id="legenda">
+      <label><input type="checkbox" data-serie="ax" checked><i class="swatch" style="background:#1864ab"></i>X</label>
+      <label><input type="checkbox" data-serie="ay" checked><i class="swatch" style="background:#ba6530"></i>Y</label>
+      <label><input type="checkbox" data-serie="az" checked><i class="swatch" style="background:#469060"></i>Z</label>
+      <label><input type="checkbox" data-serie="mag" checked><i class="swatch" style="background:#8c55aa"></i>Magnitude</label>
+      <span class="small">Faixas coloridas: marcação manual · Linha vermelha tracejada: evento no CSV · Passe o cursor para ver valores</span>
+    </div>
+    <div id="legendaMovimento" class="movement-key" aria-label="Cores dos movimentos"></div>
+    <p class="small">Movimentos no intervalo exibido:</p>
+    <div id="linhaGraficoA" class="timeline-track" aria-label="Movimentos exibidos no gráfico de aceleração"></div>
+    <div class="plot-wrap"><canvas id="graficoA" aria-label="Gráfico da aceleração em função do tempo"></canvas><div id="dicaA" class="tooltip"></div></div>
+    <p class="small">Magnitude = √(X² + Y² + Z²), incluindo a gravidade. Não equivale diretamente a velocidade nem a distância.</p>
+  </section>
+
+  <section id="blocoGiro" class="card" aria-labelledby="giro" hidden>
+    <h2 id="giro">Giro ao longo do tempo (graus/s)</h2>
+    <div id="linhaGraficoG" class="timeline-track" aria-label="Movimentos exibidos no gráfico de giro"></div>
+    <div class="plot-wrap"><canvas id="graficoG" aria-label="Gráfico do giro em função do tempo"></canvas><div id="dicaG" class="tooltip"></div></div>
+  </section>
+
+  <section id="eventosCard" class="card" aria-labelledby="eventos" hidden>
+    <h2 id="eventos">Eventos marcados no trecho exibido</h2>
+    <div class="scroll"><table><thead><tr><th>Registro</th><th>Tempo desde o início (s)</th><th>X (g)</th><th>Marca</th></tr></thead><tbody id="listaEventos"></tbody></table></div>
+    <p id="semEventos" class="small"></p>
+    <p class="small">A marca SIM do arquivo de teste é simulada. Uma regra para eventos reais ainda precisa ser definida e validada.</p>
+  </section>
+  </div>
+</main>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const cores = {ax:'#1864ab', ay:'#ba6530', az:'#469060', mag:'#8c55aa', gx:'#1864ab', gy:'#ba6530', gz:'#469060'};
+  const paletaMovimentos = {
+    Repouso: {fundo:'#e1e8ef',forte:'#4d6175'},
+    Caminhada: {fundo:'#d5f2e5',forte:'#20785b'},
+    Corrida: {fundo:'#ffe4c7',forte:'#a45317'},
+    Giro: {fundo:'#e9dff7',forte:'#71509e'},
+    Parada: {fundo:'#f9dce3',forte:'#a43657'},
+    Outro: {fundo:'#fff0b8',forte:'#82630b'}
+  };
+  let dados = [], avisos = 0, janelaMs = null, marcacoes = [], alterado = false, origem = null;
+  const classes = ['Repouso','Caminhada','Corrida','Giro','Parada','Outro'];
+  const CHAVE_CADASTRO = 'veste_dashboard_v0_2_0';
+  let cadastro = carregarCadastroLocal();
+  const numero = v => { const texto=String(v ?? '').trim(); return texto==='' ? NaN : Number(texto); };
+  const formato = (v, casas=1) => Number.isFinite(v) ? v.toLocaleString('pt-BR', {minimumFractionDigits:casas, maximumFractionDigits:casas}) : '—';
+
+  function estadoInicialCadastro() {
+    return {formato:'veste_dashboard',versao:2,time:{nome:'',categoria:'',temporada:'',responsavel:''},atletas:[],sessoes:[],coletas:[]};
+  }
+
+  function textoSeguro(valor, max=200) {
+    return String(valor ?? '').trim().slice(0,max);
+  }
+
+  function normalizarCadastro(obj) {
+    if(!obj || typeof obj!=='object')throw Error('Estrutura de cadastro inválida.');
+    const fonte=obj.dados && obj.formato==='veste_dashboard_exportacao' ? obj.dados : obj;
+    if(fonte.formato!=='veste_dashboard' || ![1,2].includes(fonte.versao))throw Error('Formato ou versão do arquivo não reconhecido.');
+    const fonteColetas=fonte.versao===1 && fonte.coletas===undefined ? [] : fonte.coletas;
+    if(!Array.isArray(fonte.atletas) || !Array.isArray(fonte.sessoes) || !Array.isArray(fonteColetas) || fonte.atletas.length>1000 || fonte.sessoes.length>5000 || fonteColetas.length>10000)throw Error('Listas de atletas, sessões ou coletas inválidas.');
+    const time=fonte.time && typeof fonte.time==='object' ? fonte.time : {};
+    const atletas=fonte.atletas.map(a=>{
+      if(!a || typeof a!=='object')throw Error('Há um atleta inválido.');
+      const id=textoSeguro(a.id,20),nome=textoSeguro(a.nome,80);
+      if(!/^ATL\d{3,}$/.test(id) || !nome)throw Error('Há um atleta sem código ou nome válido.');
+      return {id,nome,numero:textoSeguro(a.numero,6),posicao:textoSeguro(a.posicao,40),perna:textoSeguro(a.perna,20),ativo:a.ativo!==false};
+    });
+    const sessoes=fonte.sessoes.map(s=>{
+      if(!s || typeof s!=='object')throw Error('Há uma sessão inválida.');
+      const id=textoSeguro(s.id,20),data=textoSeguro(s.data,10),objetivo=textoSeguro(s.objetivo,120);
+      if(!/^SES\d{3,}$/.test(id) || !/^\d{4}-\d{2}-\d{2}$/.test(data) || !objetivo)throw Error('Há uma sessão sem código, data ou objetivo válido.');
+      return {id,data,hora:textoSeguro(s.hora,5),tipo:textoSeguro(s.tipo,30),superficie:textoSeguro(s.superficie,40),objetivo,observacao:textoSeguro(s.observacao,500)};
+    });
+    if(new Set(atletas.map(a=>a.id)).size!==atletas.length || new Set(sessoes.map(s=>s.id)).size!==sessoes.length)throw Error('Existem códigos duplicados no cadastro.');
+    const idsAtletas=new Set(atletas.map(a=>a.id)),idsSessoes=new Set(sessoes.map(s=>s.id));
+    const coletas=fonteColetas.map(c=>{
+      if(!c || typeof c!=='object')throw Error('Há uma coleta inválida.');
+      const id=textoSeguro(c.id,20),atletaId=textoSeguro(c.atletaId,20),sessaoId=textoSeguro(c.sessaoId,20);
+      const arquivoCSV=textoSeguro(c.arquivoCSV,180),impressaoCSV=textoSeguro(c.impressaoCSV,80);
+      const primeiroTempoMs=Number(c.primeiroTempoMs),ultimoTempoMs=Number(c.ultimoTempoMs),registros=Number(c.registros);
+      if(!/^COL\d{3,}$/.test(id) || !idsAtletas.has(atletaId) || !idsSessoes.has(sessaoId) || !arquivoCSV || !impressaoCSV || !Number.isFinite(primeiroTempoMs) || !Number.isFinite(ultimoTempoMs) || !Number.isInteger(registros) || registros<1)throw Error('Há uma coleta sem código, vínculo ou metadados válidos.');
+      const tipos=Array.isArray(c.tipos)?c.tipos.slice(0,12).map(x=>textoSeguro(x,30)).filter(Boolean):[];
+      return {id,atletaId,sessaoId,arquivoCSV,impressaoCSV,origem:c.origem==='DEMONSTRACAO'?'DEMONSTRACAO':'CSV',primeiroTempoMs,ultimoTempoMs,registros,tipos,criadoEm:textoSeguro(c.criadoEm,40),atualizadoEm:textoSeguro(c.atualizadoEm,40)};
+    });
+    if(new Set(coletas.map(c=>c.id)).size!==coletas.length || new Set(coletas.map(c=>c.impressaoCSV)).size!==coletas.length)throw Error('Existem códigos de coleta ou arquivos duplicados.');
+    return {formato:'veste_dashboard',versao:2,time:{nome:textoSeguro(time.nome,80),categoria:textoSeguro(time.categoria,50),temporada:textoSeguro(time.temporada,30),responsavel:textoSeguro(time.responsavel,80)},atletas,sessoes,coletas};
+  }
+
+  function carregarCadastroLocal() {
+    try {
+      const salvo=localStorage.getItem(CHAVE_CADASTRO);
+      return salvo ? normalizarCadastro(JSON.parse(salvo)) : estadoInicialCadastro();
+    } catch(e) {
+      console.warn('Cadastro local não pôde ser carregado:',e);
+      return estadoInicialCadastro();
+    }
+  }
+
+  function salvarCadastro(mensagem='Alterações salvas automaticamente neste navegador.') {
+    try {
+      localStorage.setItem(CHAVE_CADASTRO,JSON.stringify(cadastro));
+      $('estadoProjeto').textContent=mensagem;
+      $('estadoProjeto').className='small';
+    } catch(e) {
+      $('estadoProjeto').textContent='Não foi possível salvar no navegador. Exporte o JSON antes de fechar a página.';
+      $('estadoProjeto').className='erro';
+    }
+    renderizarCadastro();
+  }
+
+  function proximoCodigo(prefixo,itens) {
+    const maior=itens.reduce((m,item)=>Math.max(m,Number(String(item.id).replace(/\D/g,''))||0),0);
+    return prefixo+String(maior+1).padStart(3,'0');
+  }
+
+  function dataBR(iso) {
+    const partes=String(iso).split('-');
+    return partes.length===3 ? `${partes[2]}/${partes[1]}/${partes[0]}` : iso;
+  }
+
+  function celula(texto) {
+    const td=document.createElement('td');td.textContent=texto || '—';return td;
+  }
+
+  function coletaAtual() {
+    return origem ? cadastro.coletas.find(c=>c.impressaoCSV===origem.hash) || null : null;
+  }
+
+  function preencherSelectColeta(id,itens,placeholder,rotulo) {
+    const select=$(id),valorAnterior=select.value;
+    const primeira=document.createElement('option');primeira.value='';primeira.textContent=placeholder;
+    const opcoes=itens.map(item=>{const op=document.createElement('option');op.value=item.id;op.textContent=rotulo(item);return op;});
+    select.replaceChildren(primeira,...opcoes);
+    if(itens.some(item=>item.id===valorAnterior))select.value=valorAnterior;
+  }
+
+  function atualizarEstadoVinculo() {
+    const painel=$('associacaoColeta');
+    painel.hidden=!dados.length || !origem;
+    if(painel.hidden)return;
+    const existente=coletaAtual();
+    if(existente){
+      $('coletaAtleta').value=existente.atletaId;
+      $('coletaSessao').value=existente.sessaoId;
+      const atleta=cadastro.atletas.find(a=>a.id===existente.atletaId),sessao=cadastro.sessoes.find(s=>s.id===existente.sessaoId);
+      $('salvarVinculo').textContent='Atualizar vínculo';
+      $('estadoVinculo').textContent=`${existente.id} vinculada a ${atleta?atleta.id+' — '+atleta.nome:existente.atletaId} e ${sessao?sessao.id+' — '+dataBR(sessao.data):existente.sessaoId}.`;
+    }else{
+      $('salvarVinculo').textContent='Vincular coleta';
+      $('estadoVinculo').textContent=(!cadastro.atletas.length || !cadastro.sessoes.length)?'Cadastre pelo menos um atleta e uma sessão antes de criar o vínculo.':'Arquivo ainda não vinculado.';
+    }
+    $('salvarVinculo').disabled=!cadastro.atletas.length || !cadastro.sessoes.length;
+  }
+
+  function atualizarSeletoresColeta() {
+    preencherSelectColeta('coletaAtleta',cadastro.atletas,'Selecione o atleta',a=>`${a.id} — ${a.nome}${a.numero?' #'+a.numero:''}${a.ativo?'':' (inativo)'}`);
+    const sessoesOrdenadas=[...cadastro.sessoes].sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));
+    preencherSelectColeta('coletaSessao',sessoesOrdenadas,'Selecione a sessão',s=>`${s.id} — ${dataBR(s.data)} · ${s.tipo}`);
+    atualizarEstadoVinculo();
+  }
+
+  function renderizarCadastro() {
+    $('resumoTimeNome').textContent=cadastro.time.nome || 'Sem time';
+    $('resumoAtletas').textContent=String(cadastro.atletas.filter(a=>a.ativo).length);
+    $('resumoSessoes').textContent=String(cadastro.sessoes.length);
+    $('resumoColetas').textContent=String(cadastro.coletas.length);
+    const ordenadas=[...cadastro.sessoes].sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));
+    $('resumoUltima').textContent=ordenadas.length?dataBR(ordenadas[0].data):'—';
+    $('timeNome').value=cadastro.time.nome;
+    $('timeCategoria').value=cadastro.time.categoria;
+    $('timeTemporada').value=cadastro.time.temporada;
+    $('timeResponsavel').value=cadastro.time.responsavel;
+
+    $('vazioAtletas').hidden=!!cadastro.atletas.length;
+    $('tabelaAtletasWrap').hidden=!cadastro.atletas.length;
+    $('listaAtletas').replaceChildren(...cadastro.atletas.map(a=>{
+      const tr=document.createElement('tr');
+      tr.append(celula(a.id),celula(a.nome),celula(a.numero),celula(a.posicao),celula(a.perna),celula(String(cadastro.coletas.filter(c=>c.atletaId===a.id).length)));
+      const status=document.createElement('td'),etiqueta=document.createElement('span');
+      etiqueta.className='badge'+(a.ativo?'':' inactive');etiqueta.textContent=a.ativo?'Ativo':'Inativo';status.append(etiqueta);tr.append(status);
+      const acao=document.createElement('td'),btn=document.createElement('button');btn.type='button';btn.className='danger';btn.textContent='Excluir';
+      btn.addEventListener('click',()=>{const qtd=cadastro.coletas.filter(c=>c.atletaId===a.id).length;if(qtd){window.alert(`Não é possível excluir ${a.id}: há ${qtd} coleta(s) vinculada(s).`);return;}if(window.confirm(`Excluir ${a.id} — ${a.nome}?`)){cadastro.atletas=cadastro.atletas.filter(x=>x.id!==a.id);salvarCadastro('Atleta excluído e cadastro salvo.');}});
+      acao.append(btn);tr.append(acao);return tr;
+    }));
+
+    $('vazioSessoes').hidden=!!cadastro.sessoes.length;
+    $('tabelaSessoesWrap').hidden=!cadastro.sessoes.length;
+    $('listaSessoes').replaceChildren(...ordenadas.map(s=>{
+      const tr=document.createElement('tr');
+      tr.append(celula(s.id),celula(dataBR(s.data)+(s.hora?' · '+s.hora:'')),celula(s.tipo),celula(s.objetivo),celula(s.superficie),celula(String(cadastro.coletas.filter(c=>c.sessaoId===s.id).length)));
+      const acao=document.createElement('td'),btn=document.createElement('button');btn.type='button';btn.className='danger';btn.textContent='Excluir';
+      btn.addEventListener('click',()=>{const qtd=cadastro.coletas.filter(c=>c.sessaoId===s.id).length;if(qtd){window.alert(`Não é possível excluir ${s.id}: há ${qtd} coleta(s) vinculada(s).`);return;}if(window.confirm(`Excluir ${s.id} — ${dataBR(s.data)}?`)){cadastro.sessoes=cadastro.sessoes.filter(x=>x.id!==s.id);salvarCadastro('Sessão excluída e cadastro salvo.');}});
+      acao.append(btn);tr.append(acao);return tr;
+    }));
+    atualizarSeletoresColeta();
+  }
+
+  function mostrarView(nome) {
+    const mapa={equipe:'viewEquipe',atletas:'viewAtletas',sessoes:'viewSessoes',analise:'viewAnalise'};
+    if(!mapa[nome])nome='equipe';
+    Object.entries(mapa).forEach(([chave,id])=>{$(id).hidden=chave!==nome;});
+    document.querySelectorAll('[data-view]').forEach(btn=>btn.classList.toggle('active',btn.dataset.view===nome));
+    history.replaceState(null,'','#'+nome);
+    if(nome==='analise' && dados.length)setTimeout(atualizar,0);
+  }
+
+  function dataLocalHoje() {
+    const agora=new Date(),ano=agora.getFullYear(),mes=String(agora.getMonth()+1).padStart(2,'0'),dia=String(agora.getDate()).padStart(2,'0');
+    return `${ano}-${mes}-${dia}`;
+  }
+
+  function linhasCSV(texto) {
+    const linhas = []; let linha = [], campo = '', aspas = false;
+    texto = texto.replace(/^\uFEFF/, '');
+    for (let i=0; i<texto.length; i++) {
+      const c=texto[i];
+      if (c==='"') { if (aspas && texto[i+1]==='"') { campo+='"'; i++; } else aspas=!aspas; }
+      else if (c===',' && !aspas) { linha.push(campo); campo=''; }
+      else if ((c==='\n' || c==='\r') && !aspas) {
+        if (c==='\r' && texto[i+1]==='\n') i++;
+        linha.push(campo); if (linha.some(v=>v.trim())) linhas.push(linha);
+        linha=[]; campo='';
+      } else campo+=c;
+    }
+    if (aspas) throw Error('Há aspas sem fechamento no CSV.');
+    linha.push(campo); if (linha.some(v=>v.trim())) linhas.push(linha);
+    return linhas;
+  }
+
+  function interpretar(texto) {
+    const linhas=linhasCSV(texto);
+    if (linhas.length<2) throw Error('O CSV não tem registros para mostrar.');
+    const cab=linhas.shift().map(s=>s.trim().toLowerCase());
+    for (const nome of ['tipo','tempo_ms','ax_g','ay_g','az_g','evento'])
+      if (!cab.includes(nome)) throw Error('Falta a coluna '+nome+'. Verifique se é um CSV do projeto.');
+    const temGiro=['gx_graus_s','gy_graus_s','gz_graus_s'].every(c=>cab.includes(c));
+    let descartadas=0;
+    const validas=[];
+    for (const campos of linhas) {
+      const r=Object.fromEntries(cab.map((c,i)=>[c,campos[i] ?? '']));
+      const t=numero(r.tempo_ms), ax=numero(r.ax_g), ay=numero(r.ay_g), az=numero(r.az_g);
+      if (![t,ax,ay,az].every(Number.isFinite) || campos.length!==cab.length) { descartadas++; continue; }
+      const gx=temGiro?numero(r.gx_graus_s):NaN, gy=temGiro?numero(r.gy_graus_s):NaN, gz=temGiro?numero(r.gz_graus_s):NaN;
+      if (temGiro && ![gx,gy,gz].every(Number.isFinite)) { descartadas++; continue; }
+      validas.push({t,ax,ay,az,mag:Math.hypot(ax,ay,az),gx,gy,gz,tipo:r.tipo.trim().toUpperCase(),evento:r.evento.trim().toUpperCase()});
+    }
+    if (!validas.length) throw Error('Não encontrei registros numéricos válidos.');
+    return {validas, descartadas, temGiro};
+  }
+
+  function limitesTempos() {
+    let inicio=dados[0].t, fim=dados[0].t;
+    for (const r of dados) { inicio=Math.min(inicio,r.t); fim=Math.max(fim,r.t); }
+    return {inicio,fim};
+  }
+
+  function prepararZoom() {
+    const {inicio,fim}=limitesTempos(), base=dados[0].t;
+    janelaMs={inicio,fim};
+    for (const id of ['inicioSeg','fimSeg']) {
+      $(id).min=((inicio-base)/1000).toFixed(2);
+      $(id).max=((fim-base)/1000).toFixed(2);
+    }
+    $('inicioSeg').value=((inicio-base)/1000).toFixed(2);
+    $('fimSeg').value=((fim-base)/1000).toFixed(2);
+    $('ampliar').disabled=inicio===fim;
+    $('erroZoom').hidden=true;
+  }
+
+  // Impressão digital simples para evitar carregar anotações de outro CSV por engano.
+  function impressao(texto) {
+    let h=2166136261;
+    for(let i=0;i<texto.length;i++){h^=texto.charCodeAt(i);h=Math.imul(h,16777619);}
+    return texto.length+'-'+(h>>>0).toString(16);
+  }
+
+  function preencherTrechoAnot() {
+    const base=dados[0].t;
+    $('anotInicio').value=((janelaMs.inicio-base)/1000).toFixed(2);
+    $('anotFim').value=((janelaMs.fim-base)/1000).toFixed(2);
+  }
+
+  function erroAnot(mensagem='') {
+    $('erroAnot').textContent=mensagem;
+    $('erroAnot').hidden=!mensagem;
+  }
+
+  function validarMarcacoes(itens) {
+    const {inicio,fim}=limitesTempos(), base=dados[0].t;
+    if(!Array.isArray(itens) || itens.length>10000)throw Error('Lista de anotações inválida.');
+    const validas=itens.map(item=>{
+      if(!item || typeof item!=='object' || typeof item.inicioS!=='number' || typeof item.fimS!=='number' || !Number.isFinite(item.inicioS) || !Number.isFinite(item.fimS) || typeof item.classe!=='string' || !classes.includes(item.classe) || typeof item.nota!=='string' || item.nota.length>200)
+        throw Error('Há uma anotação com campos inválidos.');
+      const a=base+item.inicioS*1000, b=base+item.fimS*1000;
+      if(a<inicio-.01 || b>fim+.01 || b<=a)throw Error('Há uma anotação fora da sessão ou com fim anterior ao início.');
+      return {inicioS:item.inicioS,fimS:item.fimS,classe:item.classe,nota:item.nota};
+    }).sort((a,b)=>a.inicioS-b.inicioS);
+    if(validas.some((m,i)=>i && m.inicioS<validas[i-1].fimS-0.00001))throw Error('Há anotações sobrepostas.');
+    return validas;
+  }
+
+  function renderizarMarcacoes() {
+    $('estadoAnot').textContent=marcacoes.length ? `${marcacoes.length} trecho(s) marcado(s) manualmente${alterado?' · alterações ainda não salvas.':'.'}` : 'Nenhum trecho marcado nesta sessão.';
+    $('legendaMovimento').replaceChildren(...classes.map(classe=>{
+      const chip=document.createElement('span'),amostra=document.createElement('i');
+      chip.className='movement-chip';amostra.className='annotation-swatch';
+      amostra.style.backgroundColor=paletaMovimentos[classe].forte;
+      chip.append(amostra,document.createTextNode(classe));return chip;
+    }));
+    $('exportarAnot').disabled=!marcacoes.length;
+    $('listaAnot').replaceChildren(...marcacoes.map((m,i)=>{
+      const tr=document.createElement('tr');
+      [formato(m.inicioS,2),formato(m.fimS,2)].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});
+      const tipo=document.createElement('td'),amostra=document.createElement('i');
+      amostra.className='annotation-swatch';amostra.style.backgroundColor=paletaMovimentos[m.classe].forte;
+      amostra.style.marginRight='6px';tipo.append(amostra,document.createTextNode(m.classe));tr.append(tipo);
+      const nota=document.createElement('td');nota.textContent=m.nota;tr.append(nota);
+      const td=document.createElement('td'),btn=document.createElement('button');
+      btn.type='button';btn.className='remove';btn.textContent='Excluir';btn.setAttribute('aria-label',`Excluir marcação ${i+1}: ${m.classe}`);
+      btn.addEventListener('click',()=>{marcacoes.splice(i,1);alterado=true;erroAnot();renderizarMarcacoes();atualizar();});
+      td.append(btn);tr.append(td);return tr;
+    }));
+  }
+
+  function atualizarLinhaDoTempo(id) {
+    const track=$(id),base=dados[0].t,ini=(janelaMs.inicio-base)/1000,fim=(janelaMs.fim-base)/1000;
+    const amplitude=Math.max(.001,fim-ini),blocos=[];
+    for(const m of marcacoes){
+      const a=Math.max(ini,m.inicioS),b=Math.min(fim,m.fimS);
+      if(b<=a)continue;
+      const bloco=document.createElement('div');bloco.className='timeline-segment';
+      bloco.style.left=((a-ini)/amplitude*100)+'%';
+      bloco.style.width=((b-a)/amplitude*100)+'%';
+      bloco.style.backgroundColor=paletaMovimentos[m.classe].forte;
+      bloco.textContent=m.classe;
+      bloco.title=`${m.classe}: ${formato(m.inicioS,2)} a ${formato(m.fimS,2)} s`;
+      blocos.push(bloco);
+    }
+    if(!blocos.length){const vazio=document.createElement('span');vazio.className='timeline-placeholder';vazio.textContent='Sem marcações neste trecho';blocos.push(vazio);}
+    track.replaceChildren(...blocos);
+  }
+
+  function podeTrocarSessao() {
+    return !alterado || !marcacoes.length || window.confirm('Há marcações sem salvar. Trocar de sessão descartará essas marcações. Continuar?');
+  }
+
+  function estatisticas(pontos) {
+    const limites=limitesTempos(), dur=(limites.fim-limites.inicio)/1000;
+    const intervalos=dados.slice(1).map((r,i)=>({valor:r.t-dados[i].t,registro:i+2}));
+    const positivos=intervalos.filter(x=>x.valor>0).map(x=>x.valor).sort((a,b)=>a-b);
+    const med=positivos.length ? positivos[Math.floor(positivos.length/2)] : NaN;
+    const naoCrescentes=intervalos.filter(x=>x.valor<=0);
+    const longos=intervalos.filter(x=>Number.isFinite(med) && x.valor>med*1.5);
+    const ev=dados.filter(r=>r.evento==='SIM');
+    const evTrecho=pontos.filter(r=>r.evento==='SIM');
+    let pico=0; for(const r of dados) pico=Math.max(pico,r.mag);
+    const valores=[['Registros',String(dados.length)],['Duração',formato(dur)+' s'],['Primeiro tempo_ms',String(dados[0].t)+' ms'],['Intervalo mediano positivo',formato(med,0)+' ms'],['Linhas descartadas',String(avisos)],['Tempos não crescentes',String(naoCrescentes.length)],['Intervalos longos',String(longos.length)],['Eventos SIM no arquivo',String(ev.length)],['Pico de magnitude',formato(pico,2)+' g']];
+    $('metricas').replaceChildren(...valores.map(([rotulo,valor])=>{
+      const item=document.createElement('div'); item.className='metric';
+      const forte=document.createElement('strong'); forte.textContent=valor;
+      const texto=document.createElement('span'); texto.textContent=rotulo;
+      item.append(forte,texto); return item;
+    }));
+    $('qualidade').textContent=`Qualidade básica do arquivo inteiro: ${avisos} linha(s) inválida(s) descartada(s); ${naoCrescentes.length} tempo(s) repetido(s) ou retrocedendo; ${longos.length} intervalo(s) maior(es) que 1,5× a mediana positiva. Intervalos longos sugerem possíveis lacunas, mas não provam perda de amostras. tempo_ms não é horário do dia.`;
+    const problemas=[...naoCrescentes.map(x=>`registro válido ${x.registro}: ${x.valor} ms (tempo não crescente)`),...longos.map(x=>`registro válido ${x.registro}: ${x.valor} ms (intervalo longo)`)];
+    $('detalhesQualidade').textContent=problemas.length ? `Primeiros avisos: ${problemas.slice(0,5).join('; ')}${problemas.length>5?'…':''}.` : 'Nenhum intervalo irregular encontrado por esses critérios.';
+    $('listaEventos').replaceChildren(...evTrecho.slice(0,30).map(r=>{
+      const tr=document.createElement('tr');
+      [dados.indexOf(r)+1,formato((r.t-dados[0].t)/1000,2),formato(r.ax,2),r.evento].forEach(v=>{
+        const td=document.createElement('td');td.textContent=v;tr.append(td);
+      });return tr;
+    }));
+    $('semEventos').textContent=evTrecho.length===0?'Nenhum evento SIM no trecho exibido.':evTrecho.length>30?`Mostrando 30 dos ${evTrecho.length} eventos neste trecho.`:'';
+  }
+
+  function desenhar(id, dicaId, series, unidade, pontos) {
+    const canvas=$(id), ctx=canvas.getContext('2d'), largura=Math.max(320,canvas.clientWidth), altura=285;
+    const escala=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=Math.round(largura*escala); canvas.height=Math.round(altura*escala); ctx.scale(escala,escala);
+    const margem={e:56,d:15,c:43,b:35}, w=largura-margem.e-margem.d, h=altura-margem.c-margem.b;
+    let minT=janelaMs.inicio,maxT=janelaMs.fim;if(maxT<=minT)maxT=minT+1;
+    let minY=0,maxY=0;
+    for(const r of pontos) for(const s of series){minY=Math.min(minY,r[s]);maxY=Math.max(maxY,r[s]);}
+    if(minY===maxY){minY-=1;maxY+=1;}
+    const folga=(maxY-minY)*.12;minY-=folga;maxY+=folga;
+    const px=t=>margem.e+(t-minT)/(maxT-minT)*w, py=v=>margem.c+h-(v-minY)/(maxY-minY)*h;
+    ctx.fillStyle='white';ctx.fillRect(0,0,largura,altura);ctx.font='12px system-ui';ctx.textAlign='right';ctx.lineWidth=1;
+    // A faixa superior fica separada dos sinais, e divisórias deixam visíveis
+    // duas anotações consecutivas mesmo quando não há espaço entre elas.
+    ctx.save();ctx.beginPath();ctx.rect(margem.e,15,w,margem.c+h-15);ctx.clip();
+    for(const m of marcacoes){
+      const x1=px(dados[0].t+m.inicioS*1000),x2=px(dados[0].t+m.fimS*1000);
+      if(x2<margem.e || x1>margem.e+w)continue;
+      const cor=paletaMovimentos[m.classe],visivelInicio=Math.max(x1,margem.e),visivelFim=Math.min(x2,margem.e+w);
+      ctx.fillStyle=cor.fundo;ctx.fillRect(x1,margem.c,x2-x1,h);
+      ctx.fillStyle=cor.forte;ctx.fillRect(x1,16,x2-x1,22);
+      ctx.strokeStyle=cor.forte;ctx.lineWidth=2;
+      for(const borda of [x1,x2]){ctx.beginPath();ctx.moveTo(borda,16);ctx.lineTo(borda,margem.c+h);ctx.stroke();}
+      const larguraVisivel=visivelFim-visivelInicio;
+      if(larguraVisivel>=34){
+        ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.textAlign='center';
+        ctx.fillText(larguraVisivel>=58?m.classe:m.classe.slice(0,3),visivelInicio+larguraVisivel/2,31,larguraVisivel-8);
+      }
+    }
+    ctx.restore();
+    ctx.font='12px system-ui';ctx.textAlign='right';ctx.lineWidth=1;
+    for(let i=0;i<=4;i++){
+      const y=margem.c+i*h/4,v=maxY-i*(maxY-minY)/4;
+      ctx.strokeStyle='#e5ecee';ctx.beginPath();ctx.moveTo(margem.e,y);ctx.lineTo(margem.e+w,y);ctx.stroke();
+      ctx.fillStyle='#526978';ctx.fillText(formato(v,1),margem.e-8,y+4);
+    }
+    ctx.textAlign='center';
+    for(let i=0;i<=4;i++){const x=margem.e+i*w/4;ctx.fillText(formato((minT+(maxT-minT)*i/4-dados[0].t)/1000,2)+' s',x,altura-9);}
+    pontos.forEach(r=>{if(r.evento==='SIM'){
+      ctx.strokeStyle='#d14646';ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(px(r.t),margem.c);ctx.lineTo(px(r.t),margem.c+h);ctx.stroke();ctx.setLineDash([]);
+    }});
+    for(const s of series){ctx.strokeStyle=cores[s];ctx.lineWidth=2;ctx.beginPath();pontos.forEach((r,i)=>i?ctx.lineTo(px(r.t),py(r[s])):ctx.moveTo(px(r.t),py(r[s])));ctx.stroke();if(pontos.length===1){ctx.beginPath();ctx.arc(px(pontos[0].t),py(pontos[0][s]),3,0,2*Math.PI);ctx.fillStyle=cores[s];ctx.fill();}}
+    canvas.onpointermove=evt=>{
+      const box=canvas.getBoundingClientRect(), x=evt.clientX-box.left;
+      const alvo=minT+(Math.max(0,Math.min(w,x-margem.e))/w)*(maxT-minT);
+      let perto=pontos[0];for(const r of pontos)if(Math.abs(r.t-alvo)<Math.abs(perto.t-alvo))perto=r;
+      const tip=$(dicaId);
+      const seg=(perto.t-dados[0].t)/1000, anot=marcacoes.find(m=>seg>=m.inicioS && seg<m.fimS);
+      tip.textContent=`${formato(seg,2)} s · ${series.map(s=>s.toUpperCase()+': '+formato(perto[s],2)).join(' · ')} ${unidade}${perto.evento==='SIM'?' · Evento SIM':''}${anot?' · Marcado: '+anot.classe:''}`;
+      tip.style.display='block';tip.style.left=Math.min(x+10,largura-245)+'px';tip.style.top='14px';
+    };
+    canvas.onpointerleave=()=>{$(dicaId).style.display='none';};
+  }
+
+  function atualizar() {
+    const pontos=dados.filter(r=>r.t>=janelaMs.inicio && r.t<=janelaMs.fim);
+    estatisticas(pontos);
+    for(const id of ['linhaDoTempo','linhaGraficoA','linhaGraficoG'])atualizarLinhaDoTempo(id);
+    $('trechoInfo').textContent=`Exibindo ${formato((janelaMs.inicio-dados[0].t)/1000,2)} a ${formato((janelaMs.fim-dados[0].t)/1000,2)} s · ${pontos.length} registro(s) neste trecho.`;
+    const selecionadas=[...document.querySelectorAll('[data-serie]:checked')].map(x=>x.dataset.serie);
+    desenhar('graficoA','dicaA',selecionadas.length?selecionadas:['mag'],'g',pontos);
+    if(!$('blocoGiro').hidden)desenhar('graficoG','dicaG',['gx','gy','gz'],'°/s',pontos);
+  }
+
+  function mostrarResultados(visivel, temGiro=false) {
+    for (const id of ['resumoCard','inspecaoCard','anotacoesCard','aceleracaoCard','eventosCard']) $(id).hidden=!visivel;
+    $('blocoGiro').hidden=!visivel || !temGiro;
+  }
+
+  function carregar(texto,nome,demonstracao=false) {
+    try {
+      const r=interpretar(texto);dados=r.validas;avisos=r.descartadas;
+      origem={nome,hash:impressao(texto),tipo:demonstracao?'DEMONSTRACAO':'CSV'};
+      marcacoes=[];alterado=false;erroAnot();renderizarMarcacoes();
+      const tipos=[...new Set(dados.map(x=>x.tipo))];
+      const sim=tipos.includes('SIMULADO');
+      $('status').className='status'+(sim?'':' real');
+      $('status').textContent=`${demonstracao?'DEMONSTRAÇÃO GERADA NESTA PÁGINA':'ARQUIVO CARREGADO: '+nome} · ${sim?'DADOS SIMULADOS — apenas teste da gravação e da visualização.':tipos.includes('REAL')?'Dados marcados como REAL no CSV; interpretação ainda exige validação.':'Tipo de dado não identificado; interprete com cuidado.'}`;
+      $('arquivoAtivo').textContent=`Origem exibida: ${demonstracao?'demonstração interna':'arquivo '+nome} · primeiro tempo_ms: ${dados[0].t} · último: ${dados.at(-1).t}.`;
+      prepararZoom();
+      preencherTrechoAnot();
+      mostrarResultados(true,r.temGiro);
+      atualizar();
+      atualizarEstadoVinculo();
+    } catch(e) { dados=[];origem=null;marcacoes=[];alterado=false;mostrarResultados(false);$('associacaoColeta').hidden=true;$('arquivoAtivo').textContent='Origem exibida: nenhuma.';$('status').className='status error';$('status').textContent='Não foi possível abrir '+nome+': '+e.message; }
+  }
+
+  $('ampliar').addEventListener('click',()=>{
+    if(!dados.length)return;
+    const iniTxt=$('inicioSeg').value.trim(), fimTxt=$('fimSeg').value.trim();
+    const ini=iniTxt===''?NaN:Number(iniTxt), fim=fimTxt===''?NaN:Number(fimTxt);
+    const limites=limitesTempos(), base=dados[0].t;
+    const inicio=base+ini*1000, final=base+fim*1000;
+    let erro='';
+    if(!Number.isFinite(inicio)||!Number.isFinite(final)||final<=inicio) erro='Informe dois tempos válidos, com o fim maior que o início.';
+    else if(inicio<limites.inicio-.001||final>limites.fim+.001) erro=`Escolha um intervalo dentro da sessão (${formato((limites.inicio-base)/1000,2)} a ${formato((limites.fim-base)/1000,2)} s).`;
+    else if(!dados.some(r=>r.t>=inicio-.001&&r.t<=final+.001)) erro='Não há registros nesse intervalo; escolha um trecho que contenha ao menos uma amostra.';
+    $('erroZoom').textContent=erro;
+    $('erroZoom').hidden=!erro;
+    if(erro)return;
+    janelaMs={inicio:inicio-.001,fim:final+.001};
+    atualizar();
+  });
+  $('sessaoInteira').addEventListener('click',()=>{if(dados.length){prepararZoom();atualizar();}});
+
+  $('usarZoom').addEventListener('click',()=>{if(dados.length){preencherTrechoAnot();erroAnot();}});
+  $('adicionarAnot').addEventListener('click',()=>{
+    if(!dados.length)return;
+    const inicioTxt=$('anotInicio').value.trim(),fimTxt=$('anotFim').value.trim();
+    const m={inicioS:inicioTxt===''?NaN:Number(inicioTxt),fimS:fimTxt===''?NaN:Number(fimTxt),classe:$('anotClasse').value,nota:$('anotNota').value.trim()};
+    try{marcacoes=validarMarcacoes([...marcacoes,m]);alterado=true;erroAnot();$('anotNota').value='';renderizarMarcacoes();atualizar();}
+    catch(e){erroAnot(e.message);}
+  });
+  $('exportarAnot').addEventListener('click',()=>{
+    if(!dados.length || !marcacoes.length)return;
+    const vinculo=coletaAtual();
+    const arquivo={formato:'anotacoes_colete',versao:1,arquivoCSV:origem.nome,impressaoCSV:origem.hash,origem:origem.tipo,coletaId:vinculo?vinculo.id:null,atletaId:vinculo?vinculo.atletaId:null,sessaoId:vinculo?vinculo.sessaoId:null,referencia:'segundos desde o primeiro tempo_ms do CSV',marcacoes};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(arquivo,null,2)],{type:'application/json'}));
+    const link=document.createElement('a');link.href=url;
+    link.download=origem.nome.replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9_-]/g,'_')+'_anotacoes.json';
+    document.body.append(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    alterado=false;renderizarMarcacoes();
+  });
+  $('importarAnot').addEventListener('change',async e=>{
+    const arq=e.target.files[0];if(!arq || !dados.length)return;
+    e.target.value='';
+    try{
+      const obj=JSON.parse(await arq.text());
+      if(obj.formato!=='anotacoes_colete' || obj.versao!==1 || obj.impressaoCSV!==origem.hash)throw Error('Este JSON não corresponde ao CSV carregado (ou tem formato desconhecido).');
+      const novas=validarMarcacoes(obj.marcacoes);
+      if(marcacoes.length && !window.confirm('Substituir as marcações atuais pelas do JSON?'))return;
+      marcacoes=novas;alterado=false;erroAnot();renderizarMarcacoes();atualizar();
+    }catch(err){erroAnot('Não foi possível reabrir as marcações: '+err.message);}
+  });
+  window.addEventListener('beforeunload',e=>{if(alterado && marcacoes.length){e.preventDefault();e.returnValue='';}});
+
+  $('arquivo').addEventListener('change',async e=>{
+    const arq=e.target.files[0];if(!arq)return;
+    if(!podeTrocarSessao()){e.target.value='';return;}
+    try{const csv=await arq.text();e.target.value='';carregar(csv,arq.name);}catch(err){dados=[];origem=null;mostrarResultados(false);$('associacaoColeta').hidden=true;$('arquivoAtivo').textContent='Origem exibida: nenhuma.';$('status').className='status error';$('status').textContent='Falha na leitura do arquivo: '+err.message;}
+  });
+  $('demo').addEventListener('click',()=>{
+    if(!podeTrocarSessao())return;
+    const linhas=['tipo,tempo_ms,ax_g,ay_g,az_g,evento'];
+    for(let i=0;i<100;i++)linhas.push(`SIMULADO,${1000+i*100},${i===50?'2.80':'0.10'},0.00,1.00,${i===50?'SIM':'NAO'}`);
+    carregar(linhas.join('\n'),'Demonstração (100 registros)',true);
+  });
+  document.querySelectorAll('[data-serie]').forEach(el=>el.addEventListener('change',()=>{if(dados.length)atualizar();}));
+  window.addEventListener('resize',()=>{if(dados.length)atualizar();});
+
+  document.querySelectorAll('[data-view]').forEach(btn=>btn.addEventListener('click',()=>mostrarView(btn.dataset.view)));
+
+  $('salvarVinculo').addEventListener('click',()=>{
+    if(!dados.length || !origem)return;
+    const atletaId=$('coletaAtleta').value,sessaoId=$('coletaSessao').value;
+    if(!cadastro.atletas.some(a=>a.id===atletaId) || !cadastro.sessoes.some(s=>s.id===sessaoId)){
+      $('estadoVinculo').className='erro';$('estadoVinculo').textContent='Selecione um atleta e uma sessão válidos.';return;
+    }
+    const existente=coletaAtual(),agora=new Date().toISOString(),tipos=[...new Set(dados.map(r=>r.tipo))];
+    const registro={id:existente?existente.id:proximoCodigo('COL',cadastro.coletas),atletaId,sessaoId,arquivoCSV:textoSeguro(origem.nome,180),impressaoCSV:origem.hash,origem:origem.tipo,primeiroTempoMs:dados[0].t,ultimoTempoMs:dados.at(-1).t,registros:dados.length,tipos,criadoEm:existente&&existente.criadoEm?existente.criadoEm:agora,atualizadoEm:agora};
+    if(existente)cadastro.coletas=cadastro.coletas.map(c=>c.id===existente.id?registro:c);
+    else cadastro.coletas.push(registro);
+    $('estadoVinculo').className='small';
+    salvarCadastro(`${registro.id} vinculada ao atleta ${atletaId} e à sessão ${sessaoId}.`);
+  });
+
+  for(const id of ['coletaAtleta','coletaSessao'])$(id).addEventListener('change',()=>{
+    if(!coletaAtual())$('estadoVinculo').textContent=$('coletaAtleta').value && $('coletaSessao').value?'Pronto para criar o vínculo.':'Arquivo ainda não vinculado.';
+  });
+
+  $('formTime').addEventListener('submit',e=>{
+    e.preventDefault();
+    const nome=$('timeNome').value.trim();
+    if(!nome)return;
+    cadastro.time={nome:textoSeguro(nome,80),categoria:textoSeguro($('timeCategoria').value,50),temporada:textoSeguro($('timeTemporada').value,30),responsavel:textoSeguro($('timeResponsavel').value,80)};
+    $('estadoTime').textContent='Identificação atualizada.';
+    salvarCadastro('Identificação do time salva neste navegador.');
+  });
+
+  $('formAtleta').addEventListener('submit',e=>{
+    e.preventDefault();
+    const nome=$('atletaNome').value.trim();if(!nome)return;
+    const atleta={id:proximoCodigo('ATL',cadastro.atletas),nome:textoSeguro(nome,80),numero:textoSeguro($('atletaNumero').value,6),posicao:textoSeguro($('atletaPosicao').value,40),perna:textoSeguro($('atletaPerna').value,20),ativo:$('atletaAtivo').checked};
+    cadastro.atletas.push(atleta);
+    e.currentTarget.reset();$('atletaAtivo').checked=true;
+    $('estadoAtleta').textContent=`${atleta.id} adicionado.`;
+    salvarCadastro(`Atleta ${atleta.id} salvo neste navegador.`);
+  });
+
+  $('formSessao').addEventListener('submit',e=>{
+    e.preventDefault();
+    const data=$('sessaoData').value,objetivo=$('sessaoObjetivo').value.trim();if(!data || !objetivo)return;
+    const sessao={id:proximoCodigo('SES',cadastro.sessoes),data,hora:textoSeguro($('sessaoHora').value,5),tipo:textoSeguro($('sessaoTipo').value,30),superficie:textoSeguro($('sessaoSuperficie').value,40),objetivo:textoSeguro(objetivo,120),observacao:textoSeguro($('sessaoObservacao').value,500)};
+    cadastro.sessoes.push(sessao);
+    e.currentTarget.reset();$('sessaoData').value=dataLocalHoje();
+    $('estadoSessao').textContent=`${sessao.id} cadastrada.`;
+    salvarCadastro(`Sessão ${sessao.id} salva neste navegador.`);
+  });
+
+  $('exportarProjeto').addEventListener('click',()=>{
+    const pacote={formato:'veste_dashboard_exportacao',versao:2,exportadoEm:new Date().toISOString(),aviso:'Contém dados cadastrais. Trate como arquivo potencialmente identificável.',dados:cadastro};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(pacote,null,2)],{type:'application/json'}));
+    const link=document.createElement('a');link.href=url;link.download=`veste_cadastros_${dataLocalHoje()}.json`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    $('estadoProjeto').className='small';$('estadoProjeto').textContent='Cópia JSON exportada. Guarde-a em local protegido.';
+  });
+
+  $('importarProjeto').addEventListener('change',async e=>{
+    const arq=e.target.files[0];if(!arq)return;e.target.value='';
+    try{
+      const novo=normalizarCadastro(JSON.parse(await arq.text()));
+      if((cadastro.atletas.length || cadastro.sessoes.length || cadastro.coletas.length || cadastro.time.nome) && !window.confirm('Substituir os cadastros atualmente salvos neste navegador?'))return;
+      cadastro=novo;salvarCadastro(`Cadastros importados de ${arq.name}.`);
+    }catch(err){$('estadoProjeto').className='erro';$('estadoProjeto').textContent='Não foi possível importar: '+err.message;}
+  });
+
+  renderizarCadastro();
+  if(!$('sessaoData').value)$('sessaoData').value=dataLocalHoje();
+  mostrarView(location.hash.replace('#','') || 'equipe');
+})();
+</script>
+</body>
+</html>
