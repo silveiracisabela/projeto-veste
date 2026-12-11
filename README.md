@@ -10,6 +10,13 @@ Os testes documentados confirmaram a leitura do sensor e a gravação em microSD
 2. Abra o arquivo baixado no navegador. O painel funciona localmente, sem instalação.
 3. Na aba **Análise de CSV**, clique em **Ver demonstração** para explorar os gráficos com dados simulados, ou use o seletor de arquivo para abrir um CSV compatível.
 
+### Testar com o CSV de exemplo
+
+1. Abra o [CSV de coleta simulada](exemplos/coleta_simulada.csv) no GitHub e clique em **Download raw file** para baixá-lo.
+2. Com o painel aberto no navegador, vá para **Análise de CSV**.
+3. Use o seletor de arquivo para abrir `coleta_simulada.csv`.
+4. Confira se o painel indica **Dados simulados** e se o resumo mostra **100 registros**, **2 eventos SIM** e **0 linhas descartadas**.
+
 ## Arquivos e histórico
 
 | Onde fica | O que contém |
