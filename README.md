@@ -6,15 +6,15 @@ Os testes documentados confirmaram a leitura do sensor e a gravação em microSD
 
 ## Como abrir o painel
 
-1. Abra a [versão mais recente, v0.2.2-beta](dashboard/painel_colete_v0.2.2-beta_2026-10-02.html), e clique em **Download raw file** no GitHub para baixar o HTML.
+1. Abra a [versão mais recente, v0.3.0](dashboard/painel_colete_v0.3.0.html), e clique em **Download raw file** no GitHub para baixar o HTML.
 2. Abra o arquivo baixado no navegador. O painel funciona localmente, sem instalação.
-3. Na aba **Análise de CSV**, clique em **Ver demonstração** para explorar os gráficos com dados simulados, ou use o seletor de arquivo para abrir um CSV compatível.
+3. A tela **Análise de CSV** abre com uma sessão simulada. Use **Importar CSV** para abrir um arquivo do seu computador ou **Ver demonstração** para voltar à sessão de exemplo.
 
 ### Testar com o CSV de exemplo
 
 1. Abra o [CSV de coleta simulada](exemplos/coleta_simulada.csv) no GitHub e clique em **Download raw file** para baixá-lo.
 2. Com o painel aberto no navegador, vá para **Análise de CSV**.
-3. Use o seletor de arquivo para abrir `coleta_simulada.csv`.
+3. Clique em **Importar CSV** e selecione `coleta_simulada.csv`.
 4. Confira se o painel indica **Dados simulados** e se o resumo mostra **100 registros**, **2 eventos SIM** e **0 linhas descartadas**.
 
 ## Arquivos e histórico
