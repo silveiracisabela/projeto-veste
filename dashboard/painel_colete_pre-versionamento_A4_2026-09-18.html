@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Colete — A4 com cores e linha do tempo</title>
+  <style>
+    :root { font: 16px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; color: #193044; background: #f2f6f7; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { background: #10384a; color: white; padding: 27px max(22px, calc((100vw - 1120px)/2)); }
+    header h1 { margin: 0; font-size: clamp(1.4rem, 3vw, 2rem); }
+    header p { margin: 5px 0 0; color: #c8dce4; }
+    main { max-width: 1160px; margin: auto; padding: 24px 20px 60px; }
+    .card { background: white; border: 1px solid #dbe5e8; border-radius: 14px; box-shadow: 0 2px 8px #1930440a; padding: 20px; margin-bottom: 18px; }
+    h2 { font-size: 1.12rem; margin: 0 0 12px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    button, .file-label { font: inherit; border: 1px solid #18768a; background: #18768a; color: white; border-radius: 8px; padding: 9px 13px; cursor: pointer; }
+    button.secondary { color: #135468; background: white; }
+    button:hover, .file-label:hover { filter: brightness(.91); }
+    .zoom-control { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; }
+    .zoom-control label { display: grid; gap: 3px; font-size: .9rem; }
+    .zoom-control input { width: 120px; font: inherit; padding: 8px; border: 1px solid #a8bac2; border-radius: 7px; }
+    .annotation-control { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; }
+    .annotation-control label { display: grid; gap: 3px; font-size: .9rem; }
+    .annotation-control input[type=number] { width: 120px; }
+    .annotation-control input[type=text] { width: min(350px, 84vw); }
+    .annotation-control input, .annotation-control select { font: inherit; padding: 8px; border: 1px solid #a8bac2; border-radius: 7px; }
+    .annotation-actions { margin: 14px 0; }
+    .movement-key { display: flex; flex-wrap: wrap; gap: 5px 16px; align-items: center; margin: 4px 0 10px; }
+    .movement-chip { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-size: .88rem; color: #344f5b; }
+    .annotation-swatch { display: inline-block; width: 13px; height: 13px; border-radius: 3px; flex: none; }
+    .timeline-track { position: relative; height: 48px; background: #edf2f4; border: 2px solid #9caeb8; border-radius: 8px; overflow: hidden; margin: 8px 0 0; }
+    .timeline-segment { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; color: white; font-size: .88rem; font-weight: 750; border-left: 3px solid white; border-right: 2px solid white; overflow: hidden; white-space: nowrap; }
+    .timeline-placeholder { display: flex; justify-content: center; align-items: center; height: 100%; color: #526978; font-size: .85rem; }
+    .version { display: inline-block; margin-top: 8px; padding: 3px 9px; background: #e0f7e5; color: #10384a; border-radius: 6px; font-weight: 700; font-size: .8rem; }
+    button.remove { background: #fff; color: #a22e2e; border-color: #a22e2e; padding: 5px 9px; }
+    .erro { color: #a22e2e; }
+    input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .hint { color: #526978; margin: 10px 0 0; font-size: .91rem; }
+    .status { margin: 14px 0 0; border-left: 4px solid #d19b28; background: #fff8e5; padding: 10px 14px; border-radius: 4px; }
+    .status.real { border-color: #22816c; background: #ebf7f1; }
+    .status.error { border-color: #ca4545; background: #fff0ee; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 11px; }
+    .metric { background: #f2f7f8; border-radius: 9px; padding: 11px 14px; }
+    .metric strong { display: block; font-size: 1.28rem; font-variant-numeric: tabular-nums; }
+    .metric span { font-size: .83rem; color: #526978; }
+    .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 17px; margin-bottom: 8px; }
+    .legend label { cursor: pointer; white-space: nowrap; }
+    .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 4px; }
+    .plot-wrap { position: relative; width: 100%; min-height: 270px; }
+    canvas { width: 100%; height: 285px; display: block; touch-action: none; }
+    .tooltip { position: absolute; pointer-events: none; display: none; z-index: 2; background: #193044; color: white; font-size: .82rem; padding: 7px 10px; border-radius: 6px; max-width: 245px; }
+    table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e1e8ea; }
+    th { background: #f2f7f8; }
+    .scroll { overflow-x: auto; }
+    .small { color: #526978; font-size: .9rem; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Painel experimental do colete</h1>
+  <p>Leitura local dos arquivos CSV gerados pela ESP32</p>
+  <span class="version">Versão A4 · linha do tempo colorida</span>
+</header>
+<main>
+  <section class="card" aria-labelledby="carga">
+    <h2 id="carga">Abrir uma sessão</h2>
+    <div class="toolbar">
+      <label class="file-label" for="arquivo">Escolher CSV no computador</label>
+      <input id="arquivo" type="file" accept=".csv,text/csv">
+      <button id="demo" class="secondary" type="button">Ver demonstração</button>
+    </div>
+    <p class="hint">O arquivo é lido apenas neste navegador. Escolha VESTE02.CSV para conferir o teste já realizado. O botão de demonstração gera dados fictícios; este painel ainda não recebe dados ao vivo.</p>
+    <p id="status" class="status" role="status">Nenhum arquivo carregado. Escolha um CSV ou clique em Ver demonstração.</p>
+    <p id="arquivoAtivo" class="small">Origem exibida: nenhuma.</p>
+  </section>
+
+  <section id="resumoCard" class="card" aria-labelledby="resumo" hidden>
+    <h2 id="resumo">Resumo da sessão</h2>
+    <div id="metricas" class="metrics"></div>
+    <p id="qualidade" class="small"></p>
+    <p id="detalhesQualidade" class="small"></p>
+  </section>
+
+  <section id="inspecaoCard" class="card" aria-labelledby="inspecao" hidden>
+    <h2 id="inspecao">Ampliar um trecho</h2>
+    <p class="hint">Digite os segundos contados a partir da primeira leitura. O intervalo escolhido aparece nos dois gráficos e na lista de eventos; o resumo acima continua referente ao arquivo inteiro.</p>
+    <div class="zoom-control">
+      <label for="inicioSeg">De (s)<input id="inicioSeg" type="number" step="0.01" inputmode="decimal"></label>
+      <label for="fimSeg">Até (s)<input id="fimSeg" type="number" step="0.01" inputmode="decimal"></label>
+      <button id="ampliar" type="button">Ampliar trecho</button>
+      <button id="sessaoInteira" class="secondary" type="button">Mostrar sessão inteira</button>
+    </div>
+    <p id="erroZoom" class="erro" role="alert" hidden></p>
+    <p id="trechoInfo" class="small"></p>
+  </section>
+
+  <section id="anotacoesCard" class="card" aria-labelledby="anotacoes" hidden>
+    <h2 id="anotacoes">Marcação manual dos movimentos</h2>
+    <p class="hint">Marque o que aconteceu em cada intervalo, usando os segundos desde a primeira leitura. Cada movimento recebe uma cor e aparece com seu nome no topo dos gráficos; as divisórias indicam onde começa e termina. As linhas vermelhas são eventos do CSV. A marcação é uma referência manual, não um movimento identificado automaticamente.</p>
+    <div class="toolbar annotation-actions"><button id="usarZoom" type="button" class="secondary">Usar o trecho exibido</button></div>
+    <div class="annotation-control">
+      <label for="anotInicio">Início (s)<input id="anotInicio" type="number" step="0.01" inputmode="decimal"></label>
+      <label for="anotFim">Fim (s)<input id="anotFim" type="number" step="0.01" inputmode="decimal"></label>
+      <label for="anotClasse">Movimento<select id="anotClasse"><option>Repouso</option><option>Caminhada</option><option>Corrida</option><option>Giro</option><option>Parada</option><option>Outro</option></select></label>
+      <label for="anotNota">Observação (opcional)<input id="anotNota" type="text" maxlength="200" placeholder="Ex.: curva à esquerda"></label>
+      <button id="adicionarAnot" type="button">Marcar trecho</button>
+    </div>
+    <p id="erroAnot" class="erro" role="alert" hidden></p>
+    <p id="estadoAnot" class="small" role="status"></p>
+    <p class="small">Linha do tempo das marcações no trecho exibido:</p>
+    <div id="linhaDoTempo" class="timeline-track" aria-label="Linha do tempo colorida dos movimentos"></div>
+    <div class="scroll"><table><thead><tr><th>Início (s)</th><th>Fim (s)</th><th>Movimento</th><th>Observação</th><th>Ação</th></tr></thead><tbody id="listaAnot"></tbody></table></div>
+    <div class="toolbar annotation-actions">
+      <button id="exportarAnot" class="secondary" type="button">Salvar anotações (.json)</button>
+      <label class="file-label" for="importarAnot">Reabrir anotações (.json)</label>
+      <input id="importarAnot" type="file" accept=".json,application/json">
+    </div>
+    <p class="hint">Salve as anotações antes de fechar a página ou trocar de CSV. Para reabrir, carregue primeiro o mesmo CSV e depois o JSON correspondente; o painel confere se os arquivos combinam. O CSV original não é alterado.</p>
+  </section>
+
+  <section id="aceleracaoCard" class="card" aria-labelledby="aceleracao" hidden>
+    <h2 id="aceleracao">Aceleração ao longo do tempo</h2>
+    <div class="legend" id="legenda">
+      <label><input type="checkbox" data-serie="ax" checked><i class="swatch" style="background:#1864ab"></i>X</label>
+      <label><input type="checkbox" data-serie="ay" checked><i class="swatch" style="background:#ba6530"></i>Y</label>
+      <label><input type="checkbox" data-serie="az" checked><i class="swatch" style="background:#469060"></i>Z</label>
+      <label><input type="checkbox" data-serie="mag" checked><i class="swatch" style="background:#8c55aa"></i>Magnitude</label>
+      <span class="small">Faixas coloridas: marcação manual · Linha vermelha tracejada: evento no CSV · Passe o cursor para ver valores</span>
+    </div>
+    <div id="legendaMovimento" class="movement-key" aria-label="Cores dos movimentos"></div>
+    <p class="small">Movimentos no intervalo exibido:</p>
+    <div id="linhaGraficoA" class="timeline-track" aria-label="Movimentos exibidos no gráfico de aceleração"></div>
+    <div class="plot-wrap"><canvas id="graficoA" aria-label="Gráfico da aceleração em função do tempo"></canvas><div id="dicaA" class="tooltip"></div></div>
+    <p class="small">Magnitude = √(X² + Y² + Z²), incluindo a gravidade. Não equivale diretamente a velocidade nem a distância.</p>
+  </section>
+
+  <section id="blocoGiro" class="card" aria-labelledby="giro" hidden>
+    <h2 id="giro">Giro ao longo do tempo (graus/s)</h2>
+    <div id="linhaGraficoG" class="timeline-track" aria-label="Movimentos exibidos no gráfico de giro"></div>
+    <div class="plot-wrap"><canvas id="graficoG" aria-label="Gráfico do giro em função do tempo"></canvas><div id="dicaG" class="tooltip"></div></div>
+  </section>
+
+  <section id="eventosCard" class="card" aria-labelledby="eventos" hidden>
+    <h2 id="eventos">Eventos marcados no trecho exibido</h2>
+    <div class="scroll"><table><thead><tr><th>Registro</th><th>Tempo desde o início (s)</th><th>X (g)</th><th>Marca</th></tr></thead><tbody id="listaEventos"></tbody></table></div>
+    <p id="semEventos" class="small"></p>
+    <p class="small">A marca SIM do arquivo de teste é simulada. Uma regra para eventos reais ainda precisa ser definida e validada.</p>
+  </section>
+</main>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const cores = {ax:'#1864ab', ay:'#ba6530', az:'#469060', mag:'#8c55aa', gx:'#1864ab', gy:'#ba6530', gz:'#469060'};
+  const paletaMovimentos = {
+    Repouso: {fundo:'#e1e8ef',forte:'#4d6175'},
+    Caminhada: {fundo:'#d5f2e5',forte:'#20785b'},
+    Corrida: {fundo:'#ffe4c7',forte:'#a45317'},
+    Giro: {fundo:'#e9dff7',forte:'#71509e'},
+    Parada: {fundo:'#f9dce3',forte:'#a43657'},
+    Outro: {fundo:'#fff0b8',forte:'#82630b'}
+  };
+  let dados = [], avisos = 0, janelaMs = null, marcacoes = [], alterado = false, origem = null;
+  const classes = ['Repouso','Caminhada','Corrida','Giro','Parada','Outro'];
+  const numero = v => { const texto=String(v ?? '').trim(); return texto==='' ? NaN : Number(texto); };
+  const formato = (v, casas=1) => Number.isFinite(v) ? v.toLocaleString('pt-BR', {minimumFractionDigits:casas, maximumFractionDigits:casas}) : '—';
+
+  function linhasCSV(texto) {
+    const linhas = []; let linha = [], campo = '', aspas = false;
+    texto = texto.replace(/^\uFEFF/, '');
+    for (let i=0; i<texto.length; i++) {
+      const c=texto[i];
+      if (c==='"') { if (aspas && texto[i+1]==='"') { campo+='"'; i++; } else aspas=!aspas; }
+      else if (c===',' && !aspas) { linha.push(campo); campo=''; }
+      else if ((c==='\n' || c==='\r') && !aspas) {
+        if (c==='\r' && texto[i+1]==='\n') i++;
+        linha.push(campo); if (linha.some(v=>v.trim())) linhas.push(linha);
+        linha=[]; campo='';
+      } else campo+=c;
+    }
+    if (aspas) throw Error('Há aspas sem fechamento no CSV.');
+    linha.push(campo); if (linha.some(v=>v.trim())) linhas.push(linha);
+    return linhas;
+  }
+
+  function interpretar(texto) {
+    const linhas=linhasCSV(texto);
+    if (linhas.length<2) throw Error('O CSV não tem registros para mostrar.');
+    const cab=linhas.shift().map(s=>s.trim().toLowerCase());
+    for (const nome of ['tipo','tempo_ms','ax_g','ay_g','az_g','evento'])
+      if (!cab.includes(nome)) throw Error('Falta a coluna '+nome+'. Verifique se é um CSV do projeto.');
+    const temGiro=['gx_graus_s','gy_graus_s','gz_graus_s'].every(c=>cab.includes(c));
+    let descartadas=0;
+    const validas=[];
+    for (const campos of linhas) {
+      const r=Object.fromEntries(cab.map((c,i)=>[c,campos[i] ?? '']));
+      const t=numero(r.tempo_ms), ax=numero(r.ax_g), ay=numero(r.ay_g), az=numero(r.az_g);
+      if (![t,ax,ay,az].every(Number.isFinite) || campos.length!==cab.length) { descartadas++; continue; }
+      const gx=temGiro?numero(r.gx_graus_s):NaN, gy=temGiro?numero(r.gy_graus_s):NaN, gz=temGiro?numero(r.gz_graus_s):NaN;
+      if (temGiro && ![gx,gy,gz].every(Number.isFinite)) { descartadas++; continue; }
+      validas.push({t,ax,ay,az,mag:Math.hypot(ax,ay,az),gx,gy,gz,tipo:r.tipo.trim().toUpperCase(),evento:r.evento.trim().toUpperCase()});
+    }
+    if (!validas.length) throw Error('Não encontrei registros numéricos válidos.');
+    return {validas, descartadas, temGiro};
+  }
+
+  function limitesTempos() {
+    let inicio=dados[0].t, fim=dados[0].t;
+    for (const r of dados) { inicio=Math.min(inicio,r.t); fim=Math.max(fim,r.t); }
+    return {inicio,fim};
+  }
+
+  function prepararZoom() {
+    const {inicio,fim}=limitesTempos(), base=dados[0].t;
+    janelaMs={inicio,fim};
+    for (const id of ['inicioSeg','fimSeg']) {
+      $(id).min=((inicio-base)/1000).toFixed(2);
+      $(id).max=((fim-base)/1000).toFixed(2);
+    }
+    $('inicioSeg').value=((inicio-base)/1000).toFixed(2);
+    $('fimSeg').value=((fim-base)/1000).toFixed(2);
+    $('ampliar').disabled=inicio===fim;
+    $('erroZoom').hidden=true;
+  }
+
+  // Impressão digital simples para evitar carregar anotações de outro CSV por engano.
+  function impressao(texto) {
+    let h=2166136261;
+    for(let i=0;i<texto.length;i++){h^=texto.charCodeAt(i);h=Math.imul(h,16777619);}
+    return texto.length+'-'+(h>>>0).toString(16);
+  }
+
+  function preencherTrechoAnot() {
+    const base=dados[0].t;
+    $('anotInicio').value=((janelaMs.inicio-base)/1000).toFixed(2);
+    $('anotFim').value=((janelaMs.fim-base)/1000).toFixed(2);
+  }
+
+  function erroAnot(mensagem='') {
+    $('erroAnot').textContent=mensagem;
+    $('erroAnot').hidden=!mensagem;
+  }
+
+  function validarMarcacoes(itens) {
+    const {inicio,fim}=limitesTempos(), base=dados[0].t;
+    if(!Array.isArray(itens) || itens.length>10000)throw Error('Lista de anotações inválida.');
+    const validas=itens.map(item=>{
+      if(!item || typeof item!=='object' || typeof item.inicioS!=='number' || typeof item.fimS!=='number' || !Number.isFinite(item.inicioS) || !Number.isFinite(item.fimS) || typeof item.classe!=='string' || !classes.includes(item.classe) || typeof item.nota!=='string' || item.nota.length>200)
+        throw Error('Há uma anotação com campos inválidos.');
+      const a=base+item.inicioS*1000, b=base+item.fimS*1000;
+      if(a<inicio-.01 || b>fim+.01 || b<=a)throw Error('Há uma anotação fora da sessão ou com fim anterior ao início.');
+      return {inicioS:item.inicioS,fimS:item.fimS,classe:item.classe,nota:item.nota};
+    }).sort((a,b)=>a.inicioS-b.inicioS);
+    if(validas.some((m,i)=>i && m.inicioS<validas[i-1].fimS-0.00001))throw Error('Há anotações sobrepostas.');
+    return validas;
+  }
+
+  function renderizarMarcacoes() {
+    $('estadoAnot').textContent=marcacoes.length ? `${marcacoes.length} trecho(s) marcado(s) manualmente${alterado?' · alterações ainda não salvas.':'.'}` : 'Nenhum trecho marcado nesta sessão.';
+    $('legendaMovimento').replaceChildren(...classes.map(classe=>{
+      const chip=document.createElement('span'),amostra=document.createElement('i');
+      chip.className='movement-chip';amostra.className='annotation-swatch';
+      amostra.style.backgroundColor=paletaMovimentos[classe].forte;
+      chip.append(amostra,document.createTextNode(classe));return chip;
+    }));
+    $('exportarAnot').disabled=!marcacoes.length;
+    $('listaAnot').replaceChildren(...marcacoes.map((m,i)=>{
+      const tr=document.createElement('tr');
+      [formato(m.inicioS,2),formato(m.fimS,2)].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});
+      const tipo=document.createElement('td'),amostra=document.createElement('i');
+      amostra.className='annotation-swatch';amostra.style.backgroundColor=paletaMovimentos[m.classe].forte;
+      amostra.style.marginRight='6px';tipo.append(amostra,document.createTextNode(m.classe));tr.append(tipo);
+      const nota=document.createElement('td');nota.textContent=m.nota;tr.append(nota);
+      const td=document.createElement('td'),btn=document.createElement('button');
+      btn.type='button';btn.className='remove';btn.textContent='Excluir';btn.setAttribute('aria-label',`Excluir marcação ${i+1}: ${m.classe}`);
+      btn.addEventListener('click',()=>{marcacoes.splice(i,1);alterado=true;erroAnot();renderizarMarcacoes();atualizar();});
+      td.append(btn);tr.append(td);return tr;
+    }));
+  }
+
+  function atualizarLinhaDoTempo(id) {
+    const track=$(id),base=dados[0].t,ini=(janelaMs.inicio-base)/1000,fim=(janelaMs.fim-base)/1000;
+    const amplitude=Math.max(.001,fim-ini),blocos=[];
+    for(const m of marcacoes){
+      const a=Math.max(ini,m.inicioS),b=Math.min(fim,m.fimS);
+      if(b<=a)continue;
+      const bloco=document.createElement('div');bloco.className='timeline-segment';
+      bloco.style.left=((a-ini)/amplitude*100)+'%';
+      bloco.style.width=((b-a)/amplitude*100)+'%';
+      bloco.style.backgroundColor=paletaMovimentos[m.classe].forte;
+      bloco.textContent=m.classe;
+      bloco.title=`${m.classe}: ${formato(m.inicioS,2)} a ${formato(m.fimS,2)} s`;
+      blocos.push(bloco);
+    }
+    if(!blocos.length){const vazio=document.createElement('span');vazio.className='timeline-placeholder';vazio.textContent='Sem marcações neste trecho';blocos.push(vazio);}
+    track.replaceChildren(...blocos);
+  }
+
+  function podeTrocarSessao() {
+    return !alterado || !marcacoes.length || window.confirm('Há marcações sem salvar. Trocar de sessão descartará essas marcações. Continuar?');
+  }
+
+  function estatisticas(pontos) {
+    const limites=limitesTempos(), dur=(limites.fim-limites.inicio)/1000;
+    const intervalos=dados.slice(1).map((r,i)=>({valor:r.t-dados[i].t,registro:i+2}));
+    const positivos=intervalos.filter(x=>x.valor>0).map(x=>x.valor).sort((a,b)=>a-b);
+    const med=positivos.length ? positivos[Math.floor(positivos.length/2)] : NaN;
+    const naoCrescentes=intervalos.filter(x=>x.valor<=0);
+    const longos=intervalos.filter(x=>Number.isFinite(med) && x.valor>med*1.5);
+    const ev=dados.filter(r=>r.evento==='SIM');
+    const evTrecho=pontos.filter(r=>r.evento==='SIM');
+    let pico=0; for(const r of dados) pico=Math.max(pico,r.mag);
+    const valores=[['Registros',String(dados.length)],['Duração',formato(dur)+' s'],['Primeiro tempo_ms',String(dados[0].t)+' ms'],['Intervalo mediano positivo',formato(med,0)+' ms'],['Linhas descartadas',String(avisos)],['Tempos não crescentes',String(naoCrescentes.length)],['Intervalos longos',String(longos.length)],['Eventos SIM no arquivo',String(ev.length)],['Pico de magnitude',formato(pico,2)+' g']];
+    $('metricas').replaceChildren(...valores.map(([rotulo,valor])=>{
+      const item=document.createElement('div'); item.className='metric';
+      const forte=document.createElement('strong'); forte.textContent=valor;
+      const texto=document.createElement('span'); texto.textContent=rotulo;
+      item.append(forte,texto); return item;
+    }));
+    $('qualidade').textContent=`Qualidade básica do arquivo inteiro: ${avisos} linha(s) inválida(s) descartada(s); ${naoCrescentes.length} tempo(s) repetido(s) ou retrocedendo; ${longos.length} intervalo(s) maior(es) que 1,5× a mediana positiva. Intervalos longos sugerem possíveis lacunas, mas não provam perda de amostras. tempo_ms não é horário do dia.`;
+    const problemas=[...naoCrescentes.map(x=>`registro válido ${x.registro}: ${x.valor} ms (tempo não crescente)`),...longos.map(x=>`registro válido ${x.registro}: ${x.valor} ms (intervalo longo)`)];
+    $('detalhesQualidade').textContent=problemas.length ? `Primeiros avisos: ${problemas.slice(0,5).join('; ')}${problemas.length>5?'…':''}.` : 'Nenhum intervalo irregular encontrado por esses critérios.';
+    $('listaEventos').replaceChildren(...evTrecho.slice(0,30).map(r=>{
+      const tr=document.createElement('tr');
+      [dados.indexOf(r)+1,formato((r.t-dados[0].t)/1000,2),formato(r.ax,2),r.evento].forEach(v=>{
+        const td=document.createElement('td');td.textContent=v;tr.append(td);
+      });return tr;
+    }));
+    $('semEventos').textContent=evTrecho.length===0?'Nenhum evento SIM no trecho exibido.':evTrecho.length>30?`Mostrando 30 dos ${evTrecho.length} eventos neste trecho.`:'';
+  }
+
+  function desenhar(id, dicaId, series, unidade, pontos) {
+    const canvas=$(id), ctx=canvas.getContext('2d'), largura=Math.max(320,canvas.clientWidth), altura=285;
+    const escala=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=Math.round(largura*escala); canvas.height=Math.round(altura*escala); ctx.scale(escala,escala);
+    const margem={e:56,d:15,c:43,b:35}, w=largura-margem.e-margem.d, h=altura-margem.c-margem.b;
+    let minT=janelaMs.inicio,maxT=janelaMs.fim;if(maxT<=minT)maxT=minT+1;
+    let minY=0,maxY=0;
+    for(const r of pontos) for(const s of series){minY=Math.min(minY,r[s]);maxY=Math.max(maxY,r[s]);}
+    if(minY===maxY){minY-=1;maxY+=1;}
+    const folga=(maxY-minY)*.12;minY-=folga;maxY+=folga;
+    const px=t=>margem.e+(t-minT)/(maxT-minT)*w, py=v=>margem.c+h-(v-minY)/(maxY-minY)*h;
+    ctx.fillStyle='white';ctx.fillRect(0,0,largura,altura);ctx.font='12px system-ui';ctx.textAlign='right';ctx.lineWidth=1;
+    // A faixa superior fica separada dos sinais, e divisórias deixam visíveis
+    // duas anotações consecutivas mesmo quando não há espaço entre elas.
+    ctx.save();ctx.beginPath();ctx.rect(margem.e,15,w,margem.c+h-15);ctx.clip();
+    for(const m of marcacoes){
+      const x1=px(dados[0].t+m.inicioS*1000),x2=px(dados[0].t+m.fimS*1000);
+      if(x2<margem.e || x1>margem.e+w)continue;
+      const cor=paletaMovimentos[m.classe],visivelInicio=Math.max(x1,margem.e),visivelFim=Math.min(x2,margem.e+w);
+      ctx.fillStyle=cor.fundo;ctx.fillRect(x1,margem.c,x2-x1,h);
+      ctx.fillStyle=cor.forte;ctx.fillRect(x1,16,x2-x1,22);
+      ctx.strokeStyle=cor.forte;ctx.lineWidth=2;
+      for(const borda of [x1,x2]){ctx.beginPath();ctx.moveTo(borda,16);ctx.lineTo(borda,margem.c+h);ctx.stroke();}
+      const larguraVisivel=visivelFim-visivelInicio;
+      if(larguraVisivel>=34){
+        ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.textAlign='center';
+        ctx.fillText(larguraVisivel>=58?m.classe:m.classe.slice(0,3),visivelInicio+larguraVisivel/2,31,larguraVisivel-8);
+      }
+    }
+    ctx.restore();
+    ctx.font='12px system-ui';ctx.textAlign='right';ctx.lineWidth=1;
+    for(let i=0;i<=4;i++){
+      const y=margem.c+i*h/4,v=maxY-i*(maxY-minY)/4;
+      ctx.strokeStyle='#e5ecee';ctx.beginPath();ctx.moveTo(margem.e,y);ctx.lineTo(margem.e+w,y);ctx.stroke();
+      ctx.fillStyle='#526978';ctx.fillText(formato(v,1),margem.e-8,y+4);
+    }
+    ctx.textAlign='center';
+    for(let i=0;i<=4;i++){const x=margem.e+i*w/4;ctx.fillText(formato((minT+(maxT-minT)*i/4-dados[0].t)/1000,2)+' s',x,altura-9);}
+    pontos.forEach(r=>{if(r.evento==='SIM'){
+      ctx.strokeStyle='#d14646';ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(px(r.t),margem.c);ctx.lineTo(px(r.t),margem.c+h);ctx.stroke();ctx.setLineDash([]);
+    }});
+    for(const s of series){ctx.strokeStyle=cores[s];ctx.lineWidth=2;ctx.beginPath();pontos.forEach((r,i)=>i?ctx.lineTo(px(r.t),py(r[s])):ctx.moveTo(px(r.t),py(r[s])));ctx.stroke();if(pontos.length===1){ctx.beginPath();ctx.arc(px(pontos[0].t),py(pontos[0][s]),3,0,2*Math.PI);ctx.fillStyle=cores[s];ctx.fill();}}
+    canvas.onpointermove=evt=>{
+      const box=canvas.getBoundingClientRect(), x=evt.clientX-box.left;
+      const alvo=minT+(Math.max(0,Math.min(w,x-margem.e))/w)*(maxT-minT);
+      let perto=pontos[0];for(const r of pontos)if(Math.abs(r.t-alvo)<Math.abs(perto.t-alvo))perto=r;
+      const tip=$(dicaId);
+      const seg=(perto.t-dados[0].t)/1000, anot=marcacoes.find(m=>seg>=m.inicioS && seg<m.fimS);
+      tip.textContent=`${formato(seg,2)} s · ${series.map(s=>s.toUpperCase()+': '+formato(perto[s],2)).join(' · ')} ${unidade}${perto.evento==='SIM'?' · Evento SIM':''}${anot?' · Marcado: '+anot.classe:''}`;
+      tip.style.display='block';tip.style.left=Math.min(x+10,largura-245)+'px';tip.style.top='14px';
+    };
+    canvas.onpointerleave=()=>{$(dicaId).style.display='none';};
+  }
+
+  function atualizar() {
+    const pontos=dados.filter(r=>r.t>=janelaMs.inicio && r.t<=janelaMs.fim);
+    estatisticas(pontos);
+    for(const id of ['linhaDoTempo','linhaGraficoA','linhaGraficoG'])atualizarLinhaDoTempo(id);
+    $('trechoInfo').textContent=`Exibindo ${formato((janelaMs.inicio-dados[0].t)/1000,2)} a ${formato((janelaMs.fim-dados[0].t)/1000,2)} s · ${pontos.length} registro(s) neste trecho.`;
+    const selecionadas=[...document.querySelectorAll('[data-serie]:checked')].map(x=>x.dataset.serie);
+    desenhar('graficoA','dicaA',selecionadas.length?selecionadas:['mag'],'g',pontos);
+    if(!$('blocoGiro').hidden)desenhar('graficoG','dicaG',['gx','gy','gz'],'°/s',pontos);
+  }
+
+  function mostrarResultados(visivel, temGiro=false) {
+    for (const id of ['resumoCard','inspecaoCard','anotacoesCard','aceleracaoCard','eventosCard']) $(id).hidden=!visivel;
+    $('blocoGiro').hidden=!visivel || !temGiro;
+  }
+
+  function carregar(texto,nome,demonstracao=false) {
+    try {
+      const r=interpretar(texto);dados=r.validas;avisos=r.descartadas;
+      origem={nome,hash:impressao(texto),tipo:demonstracao?'DEMONSTRACAO':'CSV'};
+      marcacoes=[];alterado=false;erroAnot();renderizarMarcacoes();
+      const tipos=[...new Set(dados.map(x=>x.tipo))];
+      const sim=tipos.includes('SIMULADO');
+      $('status').className='status'+(sim?'':' real');
+      $('status').textContent=`${demonstracao?'DEMONSTRAÇÃO GERADA NESTA PÁGINA':'ARQUIVO CARREGADO: '+nome} · ${sim?'DADOS SIMULADOS — apenas teste da gravação e da visualização.':tipos.includes('REAL')?'Dados marcados como REAL no CSV; interpretação ainda exige validação.':'Tipo de dado não identificado; interprete com cuidado.'}`;
+      $('arquivoAtivo').textContent=`Origem exibida: ${demonstracao?'demonstração interna':'arquivo '+nome} · primeiro tempo_ms: ${dados[0].t} · último: ${dados.at(-1).t}.`;
+      prepararZoom();
+      preencherTrechoAnot();
+      mostrarResultados(true,r.temGiro);
+      atualizar();
+    } catch(e) { dados=[];origem=null;marcacoes=[];alterado=false;mostrarResultados(false);$('arquivoAtivo').textContent='Origem exibida: nenhuma.';$('status').className='status error';$('status').textContent='Não foi possível abrir '+nome+': '+e.message; }
+  }
+
+  $('ampliar').addEventListener('click',()=>{
+    if(!dados.length)return;
+    const iniTxt=$('inicioSeg').value.trim(), fimTxt=$('fimSeg').value.trim();
+    const ini=iniTxt===''?NaN:Number(iniTxt), fim=fimTxt===''?NaN:Number(fimTxt);
+    const limites=limitesTempos(), base=dados[0].t;
+    const inicio=base+ini*1000, final=base+fim*1000;
+    let erro='';
+    if(!Number.isFinite(inicio)||!Number.isFinite(final)||final<=inicio) erro='Informe dois tempos válidos, com o fim maior que o início.';
+    else if(inicio<limites.inicio-.001||final>limites.fim+.001) erro=`Escolha um intervalo dentro da sessão (${formato((limites.inicio-base)/1000,2)} a ${formato((limites.fim-base)/1000,2)} s).`;
+    else if(!dados.some(r=>r.t>=inicio-.001&&r.t<=final+.001)) erro='Não há registros nesse intervalo; escolha um trecho que contenha ao menos uma amostra.';
+    $('erroZoom').textContent=erro;
+    $('erroZoom').hidden=!erro;
+    if(erro)return;
+    janelaMs={inicio:inicio-.001,fim:final+.001};
+    atualizar();
+  });
+  $('sessaoInteira').addEventListener('click',()=>{if(dados.length){prepararZoom();atualizar();}});
+
+  $('usarZoom').addEventListener('click',()=>{if(dados.length){preencherTrechoAnot();erroAnot();}});
+  $('adicionarAnot').addEventListener('click',()=>{
+    if(!dados.length)return;
+    const inicioTxt=$('anotInicio').value.trim(),fimTxt=$('anotFim').value.trim();
+    const m={inicioS:inicioTxt===''?NaN:Number(inicioTxt),fimS:fimTxt===''?NaN:Number(fimTxt),classe:$('anotClasse').value,nota:$('anotNota').value.trim()};
+    try{marcacoes=validarMarcacoes([...marcacoes,m]);alterado=true;erroAnot();$('anotNota').value='';renderizarMarcacoes();atualizar();}
+    catch(e){erroAnot(e.message);}
+  });
+  $('exportarAnot').addEventListener('click',()=>{
+    if(!dados.length || !marcacoes.length)return;
+    const arquivo={formato:'anotacoes_colete',versao:1,arquivoCSV:origem.nome,impressaoCSV:origem.hash,origem:origem.tipo,referencia:'segundos desde o primeiro tempo_ms do CSV',marcacoes};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(arquivo,null,2)],{type:'application/json'}));
+    const link=document.createElement('a');link.href=url;
+    link.download=origem.nome.replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9_-]/g,'_')+'_anotacoes.json';
+    document.body.append(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    alterado=false;renderizarMarcacoes();
+  });
+  $('importarAnot').addEventListener('change',async e=>{
+    const arq=e.target.files[0];if(!arq || !dados.length)return;
+    e.target.value='';
+    try{
+      const obj=JSON.parse(await arq.text());
+      if(obj.formato!=='anotacoes_colete' || obj.versao!==1 || obj.impressaoCSV!==origem.hash)throw Error('Este JSON não corresponde ao CSV carregado (ou tem formato desconhecido).');
+      const novas=validarMarcacoes(obj.marcacoes);
+      if(marcacoes.length && !window.confirm('Substituir as marcações atuais pelas do JSON?'))return;
+      marcacoes=novas;alterado=false;erroAnot();renderizarMarcacoes();atualizar();
+    }catch(err){erroAnot('Não foi possível reabrir as marcações: '+err.message);}
+  });
+  window.addEventListener('beforeunload',e=>{if(alterado && marcacoes.length){e.preventDefault();e.returnValue='';}});
+
+  $('arquivo').addEventListener('change',async e=>{
+    const arq=e.target.files[0];if(!arq)return;
+    if(!podeTrocarSessao()){e.target.value='';return;}
+    try{const csv=await arq.text();e.target.value='';carregar(csv,arq.name);}catch(err){dados=[];mostrarResultados(false);$('arquivoAtivo').textContent='Origem exibida: nenhuma.';$('status').className='status error';$('status').textContent='Falha na leitura do arquivo: '+err.message;}
+  });
+  $('demo').addEventListener('click',()=>{
+    if(!podeTrocarSessao())return;
+    const linhas=['tipo,tempo_ms,ax_g,ay_g,az_g,evento'];
+    for(let i=0;i<100;i++)linhas.push(`SIMULADO,${1000+i*100},${i===50?'2.80':'0.10'},0.00,1.00,${i===50?'SIM':'NAO'}`);
+    carregar(linhas.join('\n'),'Demonstração (100 registros)',true);
+  });
+  document.querySelectorAll('[data-serie]').forEach(el=>el.addEventListener('change',()=>{if(dados.length)atualizar();}));
+  window.addEventListener('resize',()=>{if(dados.length)atualizar();});
+})();
+</script>
+</body>
+</html>
