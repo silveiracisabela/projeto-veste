@@ -1,0 +1,12 @@
+# Backups de cadastro exportados pelo painel.
+[Vv][Ee][Ss][Tt][Ee]_[Cc][Aa][Dd][Aa][Ss][Tt][Rr][Oo][Ss]*.[Jj][Ss][Oo][Nn]
+
+# CSVs de coleta do firmware e arquivos guardados em coletas/.
+[Vv][Ee][Ss][Tt][Ee][0-9]*.[Cc][Ss][Vv]
+**/[Cc]oletas/**/*.[Cc][Ss][Vv]
+
+# Exemplos sem dados pessoais podem ficar em exemplos/ ou examples/.
+!**/exemplos/**/*.[Cc][Ss][Vv]
+!**/exemplos/**/*.[Jj][Ss][Oo][Nn]
+!**/examples/**/*.[Cc][Ss][Vv]
+!**/examples/**/*.[Jj][Ss][Oo][Nn]
