@@ -6,9 +6,15 @@ Os testes documentados confirmaram a leitura do sensor e a gravação em microSD
 
 ## Como abrir o painel
 
-1. Abra a [versão mais recente, v0.3.0](dashboard/painel_colete_v0.3.0.html), e clique em **Download raw file** no GitHub para baixar o HTML.
+1. Abra a [versão mais recente, v0.4.0](dashboard/painel_colete_v0.4.0.html), e clique em **Download raw file** no GitHub para baixar o HTML.
 2. Abra o arquivo baixado no navegador. O painel funciona localmente, sem instalação.
 3. A tela **Análise de CSV** abre com uma sessão simulada. Use **Importar CSV** para abrir um arquivo do seu computador ou **Ver demonstração** para voltar à sessão de exemplo.
+
+### Explorar os blocos da sessão
+
+Na demonstração, clique em **Aquecimento**, **Exercício** ou **Recuperação** para ver o trecho nos gráficos e na lista de eventos. **Ver sessão inteira** volta à visão completa.
+
+Para marcar seus próprios blocos, escolha o tipo, informe os segundos de início e fim e clique em **Adicionar bloco**. Use **Salvar marcações e blocos (.json)** para guardar o trabalho. Para reabrir, carregue a mesma coleta antes de selecionar o JSON.
 
 ### Testar com o CSV de exemplo
 
