@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel experimental — colete</title>
+  <style>
+    :root { font: 16px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; color: #193044; background: #f2f6f7; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { background: #10384a; color: white; padding: 27px max(22px, calc((100vw - 1120px)/2)); }
+    header h1 { margin: 0; font-size: clamp(1.4rem, 3vw, 2rem); }
+    header p { margin: 5px 0 0; color: #c8dce4; }
+    main { max-width: 1160px; margin: auto; padding: 24px 20px 60px; }
+    .card { background: white; border: 1px solid #dbe5e8; border-radius: 14px; box-shadow: 0 2px 8px #1930440a; padding: 20px; margin-bottom: 18px; }
+    h2 { font-size: 1.12rem; margin: 0 0 12px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    button, .file-label { font: inherit; border: 1px solid #18768a; background: #18768a; color: white; border-radius: 8px; padding: 9px 13px; cursor: pointer; }
+    button.secondary { color: #135468; background: white; }
+    button:hover, .file-label:hover { filter: brightness(.91); }
+    input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .hint { color: #526978; margin: 10px 0 0; font-size: .91rem; }
+    .status { margin: 14px 0 0; border-left: 4px solid #d19b28; background: #fff8e5; padding: 10px 14px; border-radius: 4px; }
+    .status.real { border-color: #22816c; background: #ebf7f1; }
+    .status.error { border-color: #ca4545; background: #fff0ee; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 11px; }
+    .metric { background: #f2f7f8; border-radius: 9px; padding: 11px 14px; }
+    .metric strong { display: block; font-size: 1.28rem; font-variant-numeric: tabular-nums; }
+    .metric span { font-size: .83rem; color: #526978; }
+    .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 17px; margin-bottom: 8px; }
+    .legend label { cursor: pointer; white-space: nowrap; }
+    .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 4px; }
+    .plot-wrap { position: relative; width: 100%; min-height: 270px; }
+    canvas { width: 100%; height: 285px; display: block; touch-action: none; }
+    .tooltip { position: absolute; pointer-events: none; display: none; z-index: 2; background: #193044; color: white; font-size: .82rem; padding: 7px 10px; border-radius: 6px; max-width: 245px; }
+    table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e1e8ea; }
+    th { background: #f2f7f8; }
+    .scroll { overflow-x: auto; }
+    .small { color: #526978; font-size: .9rem; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Painel experimental do colete</h1>
+  <p>Leitura local dos arquivos CSV gerados pela ESP32</p>
+</header>
+<main>
+  <section class="card" aria-labelledby="carga">
+    <h2 id="carga">Abrir uma sessão</h2>
+    <div class="toolbar">
+      <label class="file-label" for="arquivo">Escolher CSV no computador</label>
+      <input id="arquivo" type="file" accept=".csv,text/csv">
+      <button id="demo" class="secondary" type="button">Ver demonstração</button>
+    </div>
+    <p class="hint">O arquivo é lido apenas neste navegador. Escolha VESTE02.CSV para conferir o teste já realizado. Este painel ainda não recebe dados ao vivo.</p>
+    <p id="status" class="status" role="status">Demonstração simulada. Abra um CSV para analisar uma sessão.</p>
+  </section>
+
+  <section class="card" aria-labelledby="resumo">
+    <h2 id="resumo">Resumo da sessão</h2>
+    <div id="metricas" class="metrics"></div>
+    <p id="qualidade" class="small"></p>
+  </section>
+
+  <section class="card" aria-labelledby="aceleracao">
+    <h2 id="aceleracao">Aceleração ao longo do tempo</h2>
+    <div class="legend" id="legenda">
+      <label><input type="checkbox" data-serie="ax" checked><i class="swatch" style="background:#1864ab"></i>X</label>
+      <label><input type="checkbox" data-serie="ay" checked><i class="swatch" style="background:#ba6530"></i>Y</label>
+      <label><input type="checkbox" data-serie="az" checked><i class="swatch" style="background:#469060"></i>Z</label>
+      <label><input type="checkbox" data-serie="mag" checked><i class="swatch" style="background:#8c55aa"></i>Magnitude</label>
+      <span class="small">Linha vermelha: evento marcado no CSV · Passe o cursor para ver valores</span>
+    </div>
+    <div class="plot-wrap"><canvas id="graficoA" aria-label="Gráfico da aceleração em função do tempo"></canvas><div id="dicaA" class="tooltip"></div></div>
+    <p class="small">Magnitude = √(X² + Y² + Z²), incluindo a gravidade. Não equivale diretamente a velocidade nem a distância.</p>
+  </section>
+
+  <section id="blocoGiro" class="card" aria-labelledby="giro" hidden>
+    <h2 id="giro">Giro ao longo do tempo (graus/s)</h2>
+    <div class="plot-wrap"><canvas id="graficoG" aria-label="Gráfico do giro em função do tempo"></canvas><div id="dicaG" class="tooltip"></div></div>
+  </section>
+
+  <section class="card" aria-labelledby="eventos">
+    <h2 id="eventos">Eventos marcados no arquivo</h2>
+    <div class="scroll"><table><thead><tr><th>Registro</th><th>Tempo desde o início (s)</th><th>X (g)</th><th>Marca</th></tr></thead><tbody id="listaEventos"></tbody></table></div>
+    <p id="semEventos" class="small"></p>
+    <p class="small">A marca SIM do arquivo de teste é simulada. Uma regra para eventos reais ainda precisa ser definida e validada.</p>
+  </section>
+</main>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const cores = {ax:'#1864ab', ay:'#ba6530', az:'#469060', mag:'#8c55aa', gx:'#1864ab', gy:'#ba6530', gz:'#469060'};
+  let dados = [], avisos = 0;
+  const numero = v => { const texto=String(v ?? '').trim(); return texto==='' ? NaN : Number(texto); };
+  const formato = (v, casas=1) => Number.isFinite(v) ? v.toLocaleString('pt-BR', {minimumFractionDigits:casas, maximumFractionDigits:casas}) : '—';
+
+  function linhasCSV(texto) {
+    const linhas = []; let linha = [], campo = '', aspas = false;
+    texto = texto.replace(/^\uFEFF/, '');
+    for (let i=0; i<texto.length; i++) {
+      const c=texto[i];
+      if (c==='"') { if (aspas && texto[i+1]==='"') { campo+='"'; i++; } else aspas=!aspas; }
+      else if (c===',' && !aspas) { linha.push(campo); campo=''; }
+      else if ((c==='\n' || c==='\r') && !aspas) {
+        if (c==='\r' && texto[i+1]==='\n') i++;
+        linha.push(campo); if (linha.some(v=>v.trim())) linhas.push(linha);
+        linha=[]; campo='';
+      } else campo+=c;
+    }
+    if (aspas) throw Error('Há aspas sem fechamento no CSV.');
+    linha.push(campo); if (linha.some(v=>v.trim())) linhas.push(linha);
+    return linhas;
+  }
+
+  function interpretar(texto) {
+    const linhas=linhasCSV(texto);
+    if (linhas.length<2) throw Error('O CSV não tem registros para mostrar.');
+    const cab=linhas.shift().map(s=>s.trim().toLowerCase());
+    for (const nome of ['tipo','tempo_ms','ax_g','ay_g','az_g','evento'])
+      if (!cab.includes(nome)) throw Error('Falta a coluna '+nome+'. Verifique se é um CSV do projeto.');
+    const temGiro=['gx_graus_s','gy_graus_s','gz_graus_s'].every(c=>cab.includes(c));
+    let descartadas=0;
+    const validas=[];
+    for (const campos of linhas) {
+      const r=Object.fromEntries(cab.map((c,i)=>[c,campos[i] ?? '']));
+      const t=numero(r.tempo_ms), ax=numero(r.ax_g), ay=numero(r.ay_g), az=numero(r.az_g);
+      if (![t,ax,ay,az].every(Number.isFinite) || campos.length!==cab.length) { descartadas++; continue; }
+      const gx=temGiro?numero(r.gx_graus_s):NaN, gy=temGiro?numero(r.gy_graus_s):NaN, gz=temGiro?numero(r.gz_graus_s):NaN;
+      if (temGiro && ![gx,gy,gz].every(Number.isFinite)) { descartadas++; continue; }
+      validas.push({t,ax,ay,az,mag:Math.hypot(ax,ay,az),gx,gy,gz,tipo:r.tipo.trim().toUpperCase(),evento:r.evento.trim().toUpperCase()});
+    }
+    if (!validas.length) throw Error('Não encontrei registros numéricos válidos.');
+    return {validas, descartadas, temGiro};
+  }
+
+  function estatisticas() {
+    const dur=(dados.at(-1).t-dados[0].t)/1000;
+    const intervalos=dados.slice(1).map((r,i)=>r.t-dados[i].t).sort((a,b)=>a-b);
+    const med=intervalos.length ? intervalos[Math.floor(intervalos.length/2)] : NaN;
+    const irregulares=intervalos.filter(x=>x<=0 || (Number.isFinite(med) && med>0 && x>med*1.5)).length;
+    const ev=dados.filter(r=>r.evento==='SIM');
+    let pico=0; for(const r of dados) pico=Math.max(pico,r.mag);
+    const valores=[['Registros',String(dados.length)],['Duração',formato(dur)+' s'],['Intervalo mediano',formato(med,0)+' ms'],['Eventos SIM',String(ev.length)],['Pico de magnitude',formato(pico,2)+' g']];
+    $('metricas').replaceChildren(...valores.map(([rotulo,valor])=>{
+      const item=document.createElement('div'); item.className='metric';
+      const forte=document.createElement('strong'); forte.textContent=valor;
+      const texto=document.createElement('span'); texto.textContent=rotulo;
+      item.append(forte,texto); return item;
+    }));
+    $('qualidade').textContent=`Qualidade básica: ${avisos} linha(s) inválida(s) descartada(s); ${irregulares} intervalo(s) não crescente(s) ou acima de 1,5× a mediana. O tempo é contado desde a inicialização da ESP32, não é horário do dia.`;
+    $('listaEventos').replaceChildren(...ev.slice(0,30).map(r=>{
+      const tr=document.createElement('tr');
+      [dados.indexOf(r)+1,formato((r.t-dados[0].t)/1000,2),formato(r.ax,2),r.evento].forEach(v=>{
+        const td=document.createElement('td');td.textContent=v;tr.append(td);
+      });return tr;
+    }));
+    $('semEventos').textContent=ev.length===0?'Nenhum evento SIM registrado.':ev.length>30?`Mostrando 30 dos ${ev.length} eventos.`:'';
+  }
+
+  function desenhar(id, dicaId, series, unidade) {
+    const canvas=$(id), ctx=canvas.getContext('2d'), largura=Math.max(320,canvas.clientWidth), altura=285;
+    const escala=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=Math.round(largura*escala); canvas.height=Math.round(altura*escala); ctx.scale(escala,escala);
+    const margem={e:56,d:15,c:16,b:35}, w=largura-margem.e-margem.d, h=altura-margem.c-margem.b;
+    let minT=dados[0].t,maxT=dados.at(-1).t;if(maxT<=minT)maxT=minT+1;
+    let minY=0,maxY=0;
+    for(const r of dados) for(const s of series){minY=Math.min(minY,r[s]);maxY=Math.max(maxY,r[s]);}
+    if(minY===maxY){minY-=1;maxY+=1;}
+    const folga=(maxY-minY)*.12;minY-=folga;maxY+=folga;
+    const px=t=>margem.e+(t-minT)/(maxT-minT)*w, py=v=>margem.c+h-(v-minY)/(maxY-minY)*h;
+    ctx.fillStyle='white';ctx.fillRect(0,0,largura,altura);ctx.font='12px system-ui';ctx.textAlign='right';ctx.lineWidth=1;
+    for(let i=0;i<=4;i++){
+      const y=margem.c+i*h/4,v=maxY-i*(maxY-minY)/4;
+      ctx.strokeStyle='#e5ecee';ctx.beginPath();ctx.moveTo(margem.e,y);ctx.lineTo(margem.e+w,y);ctx.stroke();
+      ctx.fillStyle='#526978';ctx.fillText(formato(v,1),margem.e-8,y+4);
+    }
+    ctx.textAlign='center';
+    for(let i=0;i<=4;i++){const x=margem.e+i*w/4;ctx.fillText(formato((maxT-minT)*i/4000,1)+' s',x,altura-9);}
+    dados.forEach(r=>{if(r.evento==='SIM'){
+      ctx.strokeStyle='#d14646';ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(px(r.t),margem.c);ctx.lineTo(px(r.t),margem.c+h);ctx.stroke();ctx.setLineDash([]);
+    }});
+    for(const s of series){ctx.strokeStyle=cores[s];ctx.lineWidth=2;ctx.beginPath();dados.forEach((r,i)=>i?ctx.lineTo(px(r.t),py(r[s])):ctx.moveTo(px(r.t),py(r[s])));ctx.stroke();}
+    canvas.onpointermove=evt=>{
+      const box=canvas.getBoundingClientRect(), x=evt.clientX-box.left;
+      const alvo=minT+(Math.max(0,Math.min(w,x-margem.e))/w)*(maxT-minT);
+      let perto=dados[0];for(const r of dados)if(Math.abs(r.t-alvo)<Math.abs(perto.t-alvo))perto=r;
+      const tip=$(dicaId);
+      tip.textContent=`${formato((perto.t-minT)/1000,2)} s · ${series.map(s=>s.toUpperCase()+': '+formato(perto[s],2)).join(' · ')} ${unidade}${perto.evento==='SIM'?' · Evento SIM':''}`;
+      tip.style.display='block';tip.style.left=Math.min(x+10,largura-245)+'px';tip.style.top='14px';
+    };
+    canvas.onpointerleave=()=>{$(dicaId).style.display='none';};
+  }
+
+  function atualizar() {
+    estatisticas();
+    const selecionadas=[...document.querySelectorAll('[data-serie]:checked')].map(x=>x.dataset.serie);
+    desenhar('graficoA','dicaA',selecionadas.length?selecionadas:['mag'],'g');
+    if(!$('blocoGiro').hidden)desenhar('graficoG','dicaG',['gx','gy','gz'],'°/s');
+  }
+
+  function carregar(texto,nome) {
+    try {
+      const r=interpretar(texto);dados=r.validas;avisos=r.descartadas;
+      const tipos=[...new Set(dados.map(x=>x.tipo))];
+      const sim=tipos.includes('SIMULADO');
+      $('status').className='status'+(sim?'':' real');
+      $('status').textContent=`${nome} · ${sim?'DADOS SIMULADOS — apenas teste da gravação e da visualização.':tipos.includes('REAL')?'Dados marcados como REAL no CSV; interpretação ainda exige validação.':'Tipo de dado não identificado; interprete com cuidado.'}`;
+      $('blocoGiro').hidden=!r.temGiro;
+      atualizar();
+    } catch(e) { $('status').className='status error';$('status').textContent='Não foi possível abrir '+nome+': '+e.message; }
+  }
+
+  $('arquivo').addEventListener('change',async e=>{
+    const arq=e.target.files[0];if(!arq)return;
+    try{carregar(await arq.text(),arq.name);}catch(err){$('status').className='status error';$('status').textContent='Falha na leitura do arquivo: '+err.message;}
+  });
+  $('demo').addEventListener('click',()=>{
+    const linhas=['tipo,tempo_ms,ax_g,ay_g,az_g,evento'];
+    for(let i=0;i<100;i++)linhas.push(`SIMULADO,${1000+i*100},${i===50?'2.80':'0.10'},0.00,1.00,${i===50?'SIM':'NAO'}`);
+    carregar(linhas.join('\n'),'Demonstração (100 registros)');
+  });
+  document.querySelectorAll('[data-serie]').forEach(el=>el.addEventListener('change',()=>{if(dados.length)atualizar();}));
+  window.addEventListener('resize',()=>{if(dados.length)atualizar();});
+  $('demo').click();
+})();
+</script>
+</body>
+</html>
